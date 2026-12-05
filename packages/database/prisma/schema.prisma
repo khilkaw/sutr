@@ -1,0 +1,1459 @@
+// Sutr: Prisma schema DRAFT (Phase 1, ADR 003)
+//
+// Status: draft for review. Not yet applied to any database.
+//
+// Source of truth rules (ADR 003):
+//   * The database is defined by SQL migrations in supabase/migrations, run by the Supabase CLI.
+//   * This file is the typed client only. After Phase 2 it is regenerated with `prisma db pull`
+//     from the migrated database and hand-tuned (relation names, @map), never used for `prisma migrate`.
+//   * Columns Prisma cannot model (tsvector, PostGIS geography) are declared as Unsupported and
+//     read/written through TypedSQL ($queryRaw) in the Search and RFQ modules.
+//
+// Conventions (ADR 011, ADR 013):
+//   * All business tables live in the `app` schema. The Supabase Data API does not expose it;
+//     the browser never queries tables directly, only through the NestJS API (and Realtime, ADR 010).
+//   * Primary keys are UUIDv7 generated in the database by app.uuidv7() so SQL functions,
+//     triggers and the API all produce the same kind of id.
+//   * Money is BigInt paise plus a 3-letter currency code. Quantities are Decimal(18,4).
+//   * Timestamps are timestamptz (UTC). Units are explicit codes from app.units.
+//   * Every org-owned table carries the owning org id so RLS policies (docs/architecture/rls-policies.md)
+//     need no joins for the common case.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["app"]
+}
+
+// ---------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------
+
+enum OrgRole {
+  owner
+  admin
+  buyer_member
+  supplier_member
+  finance_approver // reserved for future use (business plan 5.1)
+
+  @@schema("app")
+}
+
+enum PlatformRole {
+  super_admin
+  ops_admin
+
+  @@schema("app")
+}
+
+enum OrgStatus {
+  active
+  suspended
+  closed
+
+  @@schema("app")
+}
+
+enum MembershipStatus {
+  active
+  suspended
+  removed
+
+  @@schema("app")
+}
+
+enum InvitationStatus {
+  pending
+  accepted
+  revoked
+  expired
+
+  @@schema("app")
+}
+
+enum SupplierType {
+  manufacturer
+  authorized_distributor
+  dealer
+  stockist
+  trader
+  fabricator
+  other
+
+  @@schema("app")
+}
+
+enum ProfileStatus {
+  draft
+  submitted
+  approved
+  rejected
+  suspended
+
+  @@schema("app")
+}
+
+enum VerificationType {
+  business_details_submitted
+  identity_verified
+  gst_checked
+  registration_checked
+  site_inspected
+  certification_validated
+  transaction_history
+
+  @@schema("app")
+}
+
+enum VerificationStatus {
+  pending
+  in_review
+  verified
+  rejected
+  expired
+  revoked
+
+  @@schema("app")
+}
+
+enum FilePurpose {
+  product_image
+  product_document
+  supplier_media
+  verification_document
+  rfq_attachment
+  quotation_attachment
+  message_attachment
+
+  @@schema("app")
+}
+
+enum FileStatus {
+  pending_upload
+  uploaded
+  scanning
+  clean
+  infected
+  rejected
+  deleted
+
+  @@schema("app")
+}
+
+enum AttributeDataType {
+  text
+  number
+  boolean
+  enum
+  range
+  dimension
+
+  @@schema("app")
+}
+
+enum PriceType {
+  fixed
+  range
+  starting_from
+  on_request
+  unavailable
+
+  @@schema("app")
+}
+
+enum Availability {
+  in_stock
+  made_to_order
+  limited
+  out_of_stock
+
+  @@schema("app")
+}
+
+enum ProductStatus {
+  draft
+  submitted
+  published
+  rejected
+  archived
+  suspended
+
+  @@schema("app")
+}
+
+enum MediaKind {
+  image
+  document
+
+  @@schema("app")
+}
+
+enum RfqStatus {
+  draft
+  open
+  sent
+  partially_quoted
+  fully_quoted
+  under_evaluation
+  shortlisted
+  awarded
+  closed
+  cancelled
+  expired
+
+  @@schema("app")
+}
+
+enum RecipientStatus {
+  invited
+  viewed
+  accepted
+  declined
+  quoted
+  withdrawn
+
+  @@schema("app")
+}
+
+enum RecipientSource {
+  buyer_selected
+  platform_suggested
+
+  @@schema("app")
+}
+
+enum ClarificationVisibility {
+  asker_only
+  all_recipients
+
+  @@schema("app")
+}
+
+enum QuotationStatus {
+  draft
+  submitted
+  revised
+  viewed
+  shortlisted
+  rejected
+  awarded
+  withdrawn
+  expired
+
+  @@schema("app")
+}
+
+enum ConversationContext {
+  rfq
+  product
+  supplier
+
+  @@schema("app")
+}
+
+enum ReportStatus {
+  open
+  in_review
+  actioned
+  dismissed
+
+  @@schema("app")
+}
+
+enum NotificationChannel {
+  in_app
+  email
+  push
+  sms
+
+  @@schema("app")
+}
+
+enum DeliveryStatus {
+  pending
+  sent
+  failed
+  skipped
+
+  @@schema("app")
+}
+
+enum ConsentPurpose {
+  contact_phone
+  contact_email
+  contact_whatsapp
+  marketing
+  analytics
+
+  @@schema("app")
+}
+
+enum OrderStatus {
+  recorded
+  confirmed
+  fulfilled
+  cancelled
+
+  @@schema("app")
+}
+
+// ---------------------------------------------------------------------------
+// Identity (module: Identity)
+// ---------------------------------------------------------------------------
+
+/// Profile row for a Supabase Auth user. id equals auth.users.id (FK added in SQL, not modelled here).
+model User {
+  id                  String    @id @db.Uuid
+  fullName            String?   @map("full_name")
+  designation         String?
+  phoneE164           String?   @map("phone_e164") // mirrors auth.users.phone for display to permitted viewers only
+  email               String?   @db.Citext
+  locale              String    @default("en-IN")
+  timezone            String    @default("Asia/Kolkata")
+  activeOrgId         String?   @map("active_org_id") @db.Uuid // read by the custom access token hook (ADR 007)
+  status              String    @default("active") // active | suspended | deletion_requested
+  deletionRequestedAt DateTime? @map("deletion_requested_at") @db.Timestamptz(6)
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  activeOrg         Organization?            @relation("UserActiveOrg", fields: [activeOrgId], references: [id], onDelete: SetNull)
+  memberships       OrganizationMember[]
+  platformRole      PlatformAdmin?
+  consents          ConsentRecord[]
+  pushDevices       PushDevice[]
+  notifications     Notification[]
+  notificationPrefs NotificationPreference[]
+
+  @@map("users")
+  @@schema("app")
+}
+
+model PlatformAdmin {
+  userId    String       @id @map("user_id") @db.Uuid
+  role      PlatformRole
+  grantedBy String?      @map("granted_by") @db.Uuid
+  createdAt DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("platform_admins")
+  @@schema("app")
+}
+
+/// DPDP: one row per grant or withdrawal, never updated in place.
+model ConsentRecord {
+  id            String         @id @default(dbgenerated("app.uuidv7()")) @db.Uuid
+  userId        String         @map("user_id") @db.Uuid
+  purpose       ConsentPurpose
+  granted       Boolean
+  source        String // signup_form | settings | rfq_form ...
+  noticeVersion String         @map("notice_version")
+  ip            String?        @db.Inet
+  createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose, createdAt(sort: Desc)])
+  @@map("consent_records")
+  @@schema("app")
+}
+
+model PushDevice {
+  id         String   @id @default(dbgenerated("app.uuidv7()")) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  fcmToken   String   @unique @map("fcm_token")
+  platform   String // web | android | ios
+  userAgent  String?  @map("user_agent")
+  lastSeenAt DateTime @default(now()) @map("last_seen_at") @db.Timestamptz(6)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("push_devices")
+  @@schema("app")
+}
+
+// ---------------------------------------------------------------------------
+// Organizations (module: Organizations)
+// ---------------------------------------------------------------------------
+
+model Organization {
+  id              String    @id @default(dbgenerated("app.uuidv7()")) @db.Uuid
+  legalName       String    @map("legal_name")
+  displayName     String    @map("display_name")
+  slug            String    @unique
+  isBuyer         Boolean   @default(true) @map("is_buyer")
+  isSupplier      Boolean   @default(false) @map("is_supplier")
+  gstin           String?   @unique
+  cinOrLlpin      String?   @map("cin_or_llpin")
+  udyamNumber     String?   @map("udyam_number")
+  website         String?
+  status          OrgStatus @default(active)
+  suspendedReason String?   @map("suspended_reason")
+  createdBy       String    @map("created_by") @db.Uuid
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  members           OrganizationMember[]
+  invitations       Invitation[]
+  branches          Branch[]
+  activeUsers       User[]               @relation("UserActiveOrg")
+  supplierProfile   SupplierProfile?
+  verificationCases VerificationCase[]
+  products          Product[]
+  files             File[]
+  rfqs              Rfq[]                @relation("RfqBuyerOrg")
+  rfqInvites        RfqRecipient[]
+  quotations        Quotation[]
+
+  @@map("organizations")
+  @@schema("app")
+}
+
+model OrganizationMember {
+  id        String           @id @default(dbgenerated("app.uuidv7()")) @db.Uuid
+  orgId     String           @map("org_id") @db.Uuid
+  userId    String           @map("user_id") @db.Uuid
+  roles     OrgRole[]
+  status    MembershipStatus @default(active)
+  invitedBy String?          @map("invited_by") @db.Uuid
+  joinedAt  DateTime         @default(now()) @map("joined_at") @db.Timestamptz(6)
+  updatedAt DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  org  Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  user User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([orgId, userId])
+  @@index([userId, status]) // used by app.is_member() on every RLS check
+  @@map("organization_members")
+  @@schema("app")
+}
+
+model Invitation {
+  id         String           @id @default(dbgenerated("app.uuidv7()")) @db.Uuid
+  orgId      String           @map("org_id") @db.Uuid
+  email      String?          @db.Citext
+  phoneE164  String?          @map("phone_e164")
+  roles      OrgRole[]
+  tokenHash  String           @unique @map("token_hash") // sha256 of the emailed/SMSed token
+  status     InvitationStatus @default(pending)
+  invitedBy  String           @map("invited_by") @db.Uuid
+  expiresAt  DateTime         @map("expires_at") @db.Timestamptz(6)
+  acceptedBy String?          @map("accepted_by") @db.Uuid
+  createdAt  DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  org Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@index([orgId, status])
+  @@map("invitations")
+  @@schema("app")
+}
+
+/// Registered office, operating sites, warehouses and delivery addresses.
+model Branch {
+  id        String                                @id @default(dbgenerated("app.uuidv7()")) @db.Uuid
+  orgId     String                                @map("org_id") @db.Uuid
+  label     String
+  kind      String // registered | operating | warehouse | delivery
+  line1     String
+  line2     String?
+  city      String
+  district  String?
+  state     String
+  pinCode   String                                @map("pin_code") @db.Char(6)
+  location  Unsupported("geography(Point,4326)")?
+  isPrimary Boolean                               @default(false) @map("is_primary")
+  createdAt DateTime                              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime                              @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  org Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@index([orgId])
+  @@map("branches")
+  @@schema("app")
+}
+
+// ---------------------------------------------------------------------------
+// Supplier (module: Supplier)
+// ---------------------------------------------------------------------------
+
+model SupplierProfile {
+  orgId              String        @id @map("org_id") @db.Uuid
+  supplierType       SupplierType  @map("supplier_type")
+  description        String?
+  yearsInBusiness    Int?          @map("years_in_business")
+  contactName        String?       @map("contact_name")
+  businessEmail      String?       @map("business_email") @db.Citext
+  businessPhoneE164  String?       @map("business_phone_e164")
+  showPhonePublicly  Boolean       @default(false) @map("show_phone_publicly")
+  primaryBranchId    String?       @map("primary_branch_id") @db.Uuid
+  exportMarkets      String[]      @map("export_markets")
+  brandsRepresented  String[]      @map("brands_represented")
+  productionCapacity String?       @map("production_capacity")
+  status             ProfileStatus @default(draft)
+  onboardingStep     Int           @default(1) @map("onboarding_step")
+  completenessScore  Int           @default(0) @map("completeness_score") // 0..100, ranking input
+  approvedAt         DateTime?     @map("approved_at") @db.Timestamptz(6)
+  pilotStartedAt     DateTime?     @map("pilot_started_at") @db.Timestamptz(6) // start of ~12 months free
+  createdAt          DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  org          Organization          @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  categories   SupplierCategory[]
+  serviceAreas SupplierServiceArea[]
+  capabilities SupplierCapability[]
+
+  @@index([status])
+  @@map("supplier_profiles")
+  @@schema("app")
+}
+
+model SupplierCategory {
+  orgId      String  @map("org_id") @db.Uuid
+  categoryId String  @map("category_id") @db.Uuid
+  isPrimary  Boolean @default(false) @map("is_primary")
+
+  supplier SupplierProfile @relation(fields: [orgId], references: [orgId], onDelete: Cascade)
+  category Category        @relation(fields: [categoryId], references: [id])
+
+  @@id([orgId, categoryId])
+  @@index([categoryId]) // RFQ matching: suppliers by category
+  @@map("supplier_categories")
+  @@schema("app")
+}
+
+/// Either a radius around a branch, or a list of districts / states.
+model SupplierServiceArea {
+  id       String  @id @default(dbgenerated("app.uuidv7()")) @db.Uuid
+  orgId    String  @map("org_id") @db.Uuid
+  kind     String // radius | district | state | pan_india
+  branchId String? @map("branch_id") @db.Uuid
+  radiusKm Int?    @map("radius_km")
+  district String?
+  state    String?
+
+  supplier SupplierProfile @relation(fields: [orgId], references: [orgId], onDelete: Cascade)
+
+  @@index([orgId])
+  @@index([state, district])
+  @@map("supplier_service_areas")
+  @@schema("app")
+}
+
+model SupplierCapability {
+  id      String  @id @default(dbgenerated("app.uuidv7()")) @db.Uuid
+  orgId   String  @map("org_id") @db.Uuid
+  kind    String // machining | fabrication | assembly | certification | ...
+  name    String
+  details String?
+
+  supplier SupplierProfile @relation(fields: [orgId], references: [orgId], onDelete: Cascade)
+
+  @@index([orgId])
+  @@map("supplier_capabilities")
+  @@schema("app")
+}
+
+// ---------------------------------------------------------------------------
+// Verification (module: Verification)
+// ---------------------------------------------------------------------------
+
+/// One case per (org, verification type) at a time. Only platform admins change status.
+model VerificationCase {
+  id             String             @id @default(dbgenerated("app.uuidv7()")) @db.Uuid
+  orgId          String             @map("org_id") @db.Uuid
+  type           VerificationType
+  status         VerificationStatus @default(pending)
+  source         String? // e.g. "GSTN via <GSP name>", "site visit by ops"
+  verifiedAt     DateTime?          @map("verified_at") @db.Timestamptz(6)
+  expiresAt      DateTime?          @map("expires_at") @db.Timestamptz(6)
+  reviewedBy     String?            @map("reviewed_by") @db.Uuid
+  decisionReason String?            @map("decision_reason")
+  createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  org       Organization           @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  documents VerificationDocument[]
+  checks    VerificationCheck[]
+
+  @@index([orgId, type])
+  @@index([status, createdAt]) // admin queue
+  @@map("verification_cases")
+  @@schema("app")
+}
+
+model VerificationDocument {
+  id        String   @id @default(dbgenerated("app.uuidv7()")) @db.Uuid
+  caseId    String   @map("case_id") @db.Uuid
+  orgId     String   @map("org_id") @db.Uuid
+  fileId    String   @map("file_id") @db.Uuid
+  docType   String   @map("doc_type") // gst_certificate | udyam | iso_cert | ...
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  case VerificationCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  file File             @relation(fields: [fileId], references: [id])
+
+  @@index([caseId])
+  @@map("verification_documents")
+  @@schema("app")
+}
+
+model VerificationCheck {
+  id        String   @id @default(dbgenerated("app.uuidv7()")) @db.Uuid
+  caseId    String   @map("case_id") @db.Uuid
+  orgId     String   @map("org_id") @db.Uuid
+  checkType String   @map("check_type") // gstin_format | gstin_lookup | manual_review
+  provider  String?
+  passed    Boolean
+  result    Json? // provider response, minimised; no personal data beyond what is needed
+  checkedAt DateTime @default(now()) @map("checked_at") @db.Timestamptz(6)
+
+  case VerificationCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+
+  @@index([caseId])
+  @@map("verification_checks")
+  @@schema("app")
+}
+
+// ---------------------------------------------------------------------------
+// Files (shared module: Files, ADR 012)
+// ---------------------------------------------------------------------------
+
+model File {
+  id           String      @id @default(dbgenerated("app.uuidv7()")) @db.Uuid
+  ownerOrgId   String      @map("owner_org_id") @db.Uuid
+  uploadedBy   String      @map("uploaded_by") @db.Uuid
+  purpose      FilePurpose
+  bucket       String // quarantine | private-docs | public-media
+  objectPath   String      @map("object_path")
+  originalName String      @map("original_name")
+  mimeType     String      @map("mime_type")
+  sizeBytes    BigInt      @map("size_bytes")
+  sha256       String?
+  status       FileStatus  @default(pending_upload)
+  scannedAt    DateTime?   @map("scanned_at") @db.Timestamptz(6)
+  createdAt    DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  deletedAt    DateTime?   @map("deleted_at") @db.Timestamptz(6)
+
+  ownerOrg             Organization           @relation(fields: [ownerOrgId], references: [id])
+  verificationDocs     VerificationDocument[]
+  productMedia         ProductMedia[]
+  rfqAttachments       RfqAttachment[]
+  quotationAttachments QuotationAttachment[]
+  messageAttachments   MessageAttachment[]
+
+  @@unique([bucket, objectPath])
+  @@index([ownerOrgId, purpose])
+  @@index([status, createdAt]) // scan queue sweeper
+  @@map("files")
+  @@schema("app")
+}
+
+// ---------------------------------------------------------------------------
+// Catalogue (module: Catalogue)
+// ---------------------------------------------------------------------------
+
+model Category {
+  id              String   @id @default(dbgenerated("app.uuidv7()")) @db.Uuid
+  parentId        String?  @map("parent_id") @db.Uuid
+  slug            String   @unique
+  name            String
+  path            String // materialised path of slugs, e.g. "hydraulics/pumps/gear-pumps"
+  depth           Int
+  isLeaf          Boolean  @default(false) @map("is_leaf")
+  taxonomyVersion String   @map("taxonomy_version") // e.g. "v1"
+  displayOrder    Int      @default(0) @map("display_order")
+  isActive        Boolean  @default(true) @map("is_active")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  parent     Category?             @relation("CategoryTree", fields: [parentId], references: [id])
+  children   Category[]            @relation("CategoryTree")
+  attributes AttributeDefinition[]
+  products   Product[]
+  suppliers  SupplierCategory[]
+  rfqs       Rfq[]
+  synonyms   SearchSynonym[]
+
+  @@index([parentId])
+  @@index([path])
+  @@map("categories")
+  @@schema("app")
+}
+
+model Unit {
+  code         String  @id // "bar", "mm", "L/min", "pcs", "kg"
+  label        String
+  dimension    String // pressure | length | flow | count | mass | ...
+  toBaseFactor Decimal @map("to_base_factor") @db.Decimal(24, 12) // multiply to get the base unit of the dimension
+  baseOffset   Decimal @default(0) @map("base_offset") @db.Decimal(24, 12) // for temperature-style units
+
+  @@map("units")
+  @@schema("app")
+}
+
+model AttributeDefinition {
+  id            String            @id @default(dbgenerated("app.uuidv7()")) @db.Uuid
+  categoryId    String            @map("category_id") @db.Uuid
+  key           String // stable machine key, e.g. "max_pressure"
+  label         String
+  dataType      AttributeDataType @map("data_type")
+  unitDimension String?           @map("unit_dimension")
+  defaultUnit   String?           @map("default_unit")
+  isRequired    Boolean           @default(false) @map("is_required")
+  isFilterable  Boolean           @default(false) @map("is_filterable")
+  isSearchable  Boolean           @default(false) @map("is_searchable")
+  isComparable  Boolean           @default(false) @map("is_comparable")
+  validation    Json? // { min, max, pattern, step }
+  enumOptions   Json?             @map("enum_options") // [{ value, label, synonyms[] }]
+  synonyms      String[]
+  displayOrder  Int               @default(0) @map("display_order")
+  version       Int               @default(1)
+  isActive      Boolean           @default(true) @map("is_active")
+
+  category Category                @relation(fields: [categoryId], references: [id])
+  values   ProductAttributeValue[]
+
+  @@unique([categoryId, key])
+  @@map("attribute_definitions")
+  @@schema("app")
+}
+
+model Product {
+  id               String        @id @default(dbgenerated("app.uuidv7()")) @db.Uuid
+  supplierOrgId    String        @map("supplier_org_id") @db.Uuid
+  categoryId       String        @map("category_id") @db.Uuid
+  name             String
+  slug             String        @unique
+  sku              String?
+  skuNormalized    String?       @map("sku_normalized") // upper-case, no spaces/dashes; duplicate check + exact match
+  brand            String?
+  shortDescription String?       @map("short_description")
+  longDescription  String?       @map("long_description")
+  unitCode         String        @map("unit_code")
+  priceType        PriceType     @default(on_request) @map("price_type")
+  priceMinPaise    BigInt?       @map("price_min_paise")
+  priceMaxPaise    BigInt?       @map("price_max_paise")
+  currency         String        @default("INR") @db.Char(3)
+  priceConfirmedAt DateTime?     @map("price_confirmed_at") @db.Timestamptz(6)
+  moq              Decimal?      @db.Decimal(18, 4)
+  availability     Availability  @default(made_to_order)
+  leadTimeDaysMin  Int?          @map("lead_time_days_min")
+  leadTimeDaysMax  Int?          @map("lead_time_days_max")
+  warranty         String?
+  status           ProductStatus @default(draft)
+  moderationNote   String?       @map("moderation_note")
+  publishedAt      DateTime?     @map("published_at") @db.Timestamptz(6)
+  createdBy        String        @map("created_by") @db.Uuid
+  createdAt        DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  supplierOrg    Organization            @relation(fields: [supplierOrgId], references: [id])
+  category       Category                @relation(fields: [categoryId], references: [id])
+  attributes     ProductAttributeValue[]
+  media          ProductMedia[]
+  searchDocument ProductSearchDocument?
+
+  @@index([supplierOrgId, status])
+  @@index([supplierOrgId, skuNormalized]) // duplicate detection
+  @@index([categoryId, status])
+  @@index([status, createdAt]) // moderation queue
+  @@map("products")
+  @@schema("app")
+}
+
+/// Typed value per attribute. Exactly one value column group is set, according to the definition's data type.
+model ProductAttributeValue {
+  productId        String   @map("product_id") @db.Uuid
+  attributeId      String   @map("attribute_id") @db.Uuid
+  supplierOrgId    String   @map("supplier_org_id") @db.Uuid
+  valueText        String?  @map("value_text")
+  valueNumber      Decimal? @map("value_number") @db.Decimal(24, 6)
+  valueNumberMax   Decimal? @map("value_number_max") @db.Decimal(24, 6) // range upper bound
+  valueBool        Boolean? @map("value_bool")
+  valueEnum        String?  @map("value_enum")
+  unitCode         String?  @map("unit_code")
+  normalizedNumber Decimal? @map("normalized_number") @db.Decimal(24, 6) // in base unit, for comparison
+  normalizedMax    Decimal? @map("normalized_max") @db.Decimal(24, 6)
+
+  product   Product             @relation(fields: [productId], references: [id], onDelete: Cascade)
+  attribute AttributeDefinition @relation(fields: [attributeId], references: [id])
+
+  @@id([productId, attributeId])
+  @@index([attributeId, normalizedNumber])
+  @@index([attributeId, valueEnum])
+  @@map("product_attribute_values")
+  @@schema("app")
+}
+
+model ProductMedia {
+  id            String    @id @default(dbgenerated("app.uuidv7()")) @db.Uuid
+  productId     String    @map("product_id") @db.Uuid
+  supplierOrgId String    @map("supplier_org_id") @db.Uuid
+  fileId        String    @map("file_id") @db.Uuid
+  kind          MediaKind
+  position      Int
+  altText       String?   @map("alt_text")
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  file    File    @relation(fields: [fileId], references: [id])
+
+  @@index([productId, position])
+  @@map("product_media")
+  @@schema("app")
+}
+
+// ---------------------------------------------------------------------------
+// Search and discovery (module: Search, ADR 006)
+// ---------------------------------------------------------------------------
+
+/// Denormalised, rebuildable search document. Refreshed by the search_refresh queue (ADR 005).
+/// Only published products of approved, active suppliers have a row with isVisible = true.
+model ProductSearchDocument {
+  productId         String                                @id @map("product_id") @db.Uuid
+  supplierOrgId     String                                @map("supplier_org_id") @db.Uuid
+  categoryId        String                                @map("category_id") @db.Uuid
+  categoryPath      String                                @map("category_path")
+  name              String
+  skuNormalized     String?                               @map("sku_normalized")
+  brand             String?
+  supplierName      String                                @map("supplier_name")
+  supplierType      SupplierType                          @map("supplier_type")
+  verificationFlags String[]                              @map("verification_flags") // e.g. {gst_checked, site_inspected}
+  location          Unsupported("geography(Point,4326)")?
+  city              String?
+  state             String?
+  priceType         PriceType                             @map("price_type")
+  priceMinPaise     BigInt?                               @map("price_min_paise")
+  priceMaxPaise     BigInt?                               @map("price_max_paise")
+  moq               Decimal?                              @db.Decimal(18, 4)
+  availability      Availability
+  leadTimeDaysMax   Int?                                  @map("lead_time_days_max")
+  attrs             Json // { key: value | [min,max] } for enum/bool/text facets (GIN jsonb_path_ops)
+  tsv               Unsupported("tsvector")
+  completenessScore Int                                   @map("completeness_score")
+  freshnessAt       DateTime                              @map("freshness_at") @db.Timestamptz(6)
+  isVisible         Boolean                               @map("is_visible")
+  refreshedAt       DateTime                              @default(now()) @map("refreshed_at") @db.Timestamptz(6)
+
+  product Product               @relation(fields: [productId], references: [id], onDelete: Cascade)
+  numbers ProductSearchNumber[]
+
+  @@index([categoryId, isVisible])
+  @@index([supplierOrgId])
+  @@map("product_search_documents")
+  @@schema("app")
+}
+
+/// Numeric attribute facets in base units. jsonb GIN cannot serve range filters, a btree here can.
+model ProductSearchNumber {
+  productId   String  @map("product_id") @db.Uuid
+  attributeId String  @map("attribute_id") @db.Uuid
+  valueMin    Decimal @map("value_min") @db.Decimal(24, 6)
+  valueMax    Decimal @map("value_max") @db.Decimal(24, 6)
+
+  document ProductSearchDocument @relation(fields: [productId], references: [productId], onDelete: Cascade)
+
+  @@id([productId, attributeId])
+  @@index([attributeId, valueMin, valueMax])
+  @@map("product_search_numbers")
+  @@schema("app")
+}
+
+model SearchSynonym {
+  id         String   @id @default(dbgenerated("app.uuidv7()")) @db.Uuid
+  categoryId String?  @map("category_id") @db.Uuid // null = global
+  term       String
+  synonyms   String[]
+
+  category Category? @relation(fields: [categoryId], references: [id])
+
+  @@unique([categoryId, term])
+  @@map("search_synonyms")
+  @@schema("app")
+}
+
+/// Search events for relevance tuning and "recent searches". Anonymised after 13 months.
+model SearchEvent {
+  id               String   @id @default(dbgenerated("app.uuidv7()")) @db.Uuid
+  userId           String?  @map("user_id") @db.Uuid
+  orgId            String?  @map("org_id") @db.Uuid
+  anonymousId      String?  @map("anonymous_id")
+  query            String
+  filters          Json
+  resultCount      Int      @map("result_count")
+  clickedProductId String?  @map("clicked_product_id") @db.Uuid
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([createdAt])
+  @@map("search_events")
+  @@schema("app")
+}
+
+model SavedProduct {
+  orgId     String   @map("org_id") @db.Uuid
+  productId String   @map("product_id") @db.Uuid
+  savedBy   String   @map("saved_by") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@id([orgId, productId])
+  @@map("saved_products")
+  @@schema("app")
+}
+
+model SavedSupplier {
+  orgId         String   @map("org_id") @db.Uuid
+  supplierOrgId String   @map("supplier_org_id") @db.Uuid
+  savedBy       String   @map("saved_by") @db.Uuid
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@id([orgId, supplierOrgId])
+  @@map("saved_suppliers")
+  @@schema("app")
+}
+
+// ---------------------------------------------------------------------------
+// RFQ (module: RFQ)
+// ---------------------------------------------------------------------------
+
+model Rfq {
+  id                   String                                @id @default(dbgenerated("app.uuidv7()")) @db.Uuid
+  number               String                                @unique // RFQ-2027-000123 (ADR 013)
+  buyerOrgId           String                                @map("buyer_org_id") @db.Uuid
+  createdBy            String                                @map("created_by") @db.Uuid
+  title                String
+  categoryId           String?                               @map("category_id") @db.Uuid
+  sourceProductId      String?                               @map("source_product_id") @db.Uuid
+  deliveryBranchId     String?                               @map("delivery_branch_id") @db.Uuid
+  deliveryCity         String                                @map("delivery_city")
+  deliveryState        String                                @map("delivery_state")
+  deliveryPinCode      String                                @map("delivery_pin_code") @db.Char(6)
+  deliveryLocation     Unsupported("geography(Point,4326)")? @map("delivery_location")
+  requiredBy           DateTime?                             @map("required_by") @db.Date
+  quoteDeadline        DateTime                              @map("quote_deadline") @db.Timestamptz(6)
+  notes                String?
+  preferredCriteria    Json?                                 @map("preferred_criteria") // supplier type, verification required, ...
+  clarificationsPublic Boolean                               @default(false) @map("clarifications_public")
+  shareBuyerPhone      Boolean                               @default(false) @map("share_buyer_phone") // buyer phone hidden by default
+  shareBuyerEmail      Boolean                               @default(false) @map("share_buyer_email")
+  status               RfqStatus                             @default(draft)
+  closureReason        String?                               @map("closure_reason")
+  submittedAt          DateTime?                             @map("submitted_at") @db.Timestamptz(6)
+  awardedQuotationId   String?                               @unique @map("awarded_quotation_id") @db.Uuid
+  needsReview          Boolean                               @default(false) @map("needs_review") // first RFQ of a new buyer (plan 0.4)
+  createdAt            DateTime                              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt            DateTime                              @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  buyerOrg         Organization       @relation("RfqBuyerOrg", fields: [buyerOrgId], references: [id])
+  category         Category?          @relation(fields: [categoryId], references: [id])
+  items            RfqItem[]
+  attachments      RfqAttachment[]
+  recipients       RfqRecipient[]
+  clarifications   RfqClarification[]
+  statusEvents     RfqStatusEvent[]
+  quotations       Quotation[]
+  awardedQuotation Quotation?         @relation("RfqAward", fields: [awardedQuotationId], references: [id])
+
+  @@index([buyerOrgId, status, createdAt(sort: Desc)])
+  @@index([status, quoteDeadline]) // expiry job
+  @@map("rfqs")
+  @@schema("app")
+}
+
+model RfqItem {
+  id          String  @id @default(dbgenerated("app.uuidv7()")) @db.Uuid
+  rfqId       String  @map("rfq_id") @db.Uuid
+  buyerOrgId  String  @map("buyer_org_id") @db.Uuid
+  lineNo      Int     @map("line_no")
+  productId   String? @map("product_id") @db.Uuid
+  categoryId  String? @map("category_id") @db.Uuid
+  description String
+  quantity    Decimal @db.Decimal(18, 4)
+  unitCode    String  @map("unit_code")
+  specs       Json? // { attributeKey: value } validated against category attributes where present
+
+  rfq        Rfq             @relation(fields: [rfqId], references: [id], onDelete: Cascade)
+  quoteLines QuotationItem[]
+
+  @@unique([rfqId, lineNo])
+  @@map("rfq_items")
+  @@schema("app")
+}
+
+model RfqAttachment {
+  rfqId      String @map("rfq_id") @db.Uuid
+  fileId     String @map("file_id") @db.Uuid
+  buyerOrgId String @map("buyer_org_id") @db.Uuid
+
+  rfq  Rfq  @relation(fields: [rfqId], references: [id], onDelete: Cascade)
+  file File @relation(fields: [fileId], references: [id])
+
+  @@id([rfqId, fileId])
+  @@map("rfq_attachments")
+  @@schema("app")
+}
+
+/// A supplier org invited to an RFQ. The existence of this row is what grants a supplier read access.
+model RfqRecipient {
+  id            String          @id @default(dbgenerated("app.uuidv7()")) @db.Uuid
+  rfqId         String          @map("rfq_id") @db.Uuid
+  buyerOrgId    String          @map("buyer_org_id") @db.Uuid
+  supplierOrgId String          @map("supplier_org_id") @db.Uuid
+  source        RecipientSource
+  matchScore    Int?            @map("match_score") // 0..100, relevance aid only
+  status        RecipientStatus @default(invited)
+  declineReason String?         @map("decline_reason")
+  notifiedAt    DateTime?       @map("notified_at") @db.Timestamptz(6)
+  viewedAt      DateTime?       @map("viewed_at") @db.Timestamptz(6)
+  respondedAt   DateTime?       @map("responded_at") @db.Timestamptz(6)
+  createdAt     DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  rfq         Rfq          @relation(fields: [rfqId], references: [id], onDelete: Cascade)
+  supplierOrg Organization @relation(fields: [supplierOrgId], references: [id])
+
+  @@unique([rfqId, supplierOrgId])
+  @@index([supplierOrgId, status, createdAt(sort: Desc)]) // supplier RFQ inbox
+  @@map("rfq_recipients")
+  @@schema("app")
+}
+
+model RfqClarification {
+  id            String                  @id @default(dbgenerated("app.uuidv7()")) @db.Uuid
+  rfqId         String                  @map("rfq_id") @db.Uuid
+  buyerOrgId    String                  @map("buyer_org_id") @db.Uuid
+  supplierOrgId String                  @map("supplier_org_id") @db.Uuid // asker
+  question      String
+  askedBy       String                  @map("asked_by") @db.Uuid
+  answer        String?
+  answeredBy    String?                 @map("answered_by") @db.Uuid
+  visibility    ClarificationVisibility @default(asker_only)
+  createdAt     DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
+  answeredAt    DateTime?               @map("answered_at") @db.Timestamptz(6)
+
+  rfq Rfq @relation(fields: [rfqId], references: [id], onDelete: Cascade)
+
+  @@index([rfqId, createdAt])
+  @@map("rfq_clarifications")
+  @@schema("app")
+}
+
+model RfqStatusEvent {
+  id         String     @id @default(dbgenerated("app.uuidv7()")) @db.Uuid
+  rfqId      String     @map("rfq_id") @db.Uuid
+  buyerOrgId String     @map("buyer_org_id") @db.Uuid
+  fromStatus RfqStatus? @map("from_status")
+  toStatus   RfqStatus  @map("to_status")
+  actorId    String?    @map("actor_id") @db.Uuid // null for system jobs
+  reason     String?
+  createdAt  DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  rfq Rfq @relation(fields: [rfqId], references: [id], onDelete: Cascade)
+
+  @@index([rfqId, createdAt])
+  @@map("rfq_status_events")
+  @@schema("app")
+}
+
+// ---------------------------------------------------------------------------
+// Quotation (module: Quotation)
+// ---------------------------------------------------------------------------
+
+/// One quotation per (RFQ, supplier org). Commercial terms live in immutable revisions.
+model Quotation {
+  id                String          @id @default(dbgenerated("app.uuidv7()")) @db.Uuid
+  number            String          @unique // QT-2027-000456
+  rfqId             String          @map("rfq_id") @db.Uuid
+  buyerOrgId        String          @map("buyer_org_id") @db.Uuid
+  supplierOrgId     String          @map("supplier_org_id") @db.Uuid
+  status            QuotationStatus @default(draft)
+  currentRevisionNo Int             @default(0) @map("current_revision_no") // 0 = never submitted
+  totalPaise        BigInt?         @map("total_paise") // copy of current revision total, for lists
+  currency          String          @default("INR") @db.Char(3)
+  validUntil        DateTime?       @map("valid_until") @db.Timestamptz(6)
+  submittedAt       DateTime?       @map("submitted_at") @db.Timestamptz(6)
+  buyerViewedAt     DateTime?       @map("buyer_viewed_at") @db.Timestamptz(6)
+  decisionReason    String?         @map("decision_reason") // reject / award reason
+  createdAt         DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  rfq         Rfq                 @relation(fields: [rfqId], references: [id])
+  supplierOrg Organization        @relation(fields: [supplierOrgId], references: [id])
+  revisions   QuotationRevision[]
+  awardedFor  Rfq?                @relation("RfqAward")
+
+  @@unique([rfqId, supplierOrgId])
+  @@index([rfqId, status]) // buyer comparison
+  @@index([supplierOrgId, status, updatedAt(sort: Desc)])
+  @@map("quotations")
+  @@schema("app")
+}
+
+/// Revision 0..n. A revision is editable only while isDraft; submitting freezes it (enforced by trigger).
+model QuotationRevision {
+  id                String    @id @default(dbgenerated("app.uuidv7()")) @db.Uuid
+  quotationId       String    @map("quotation_id") @db.Uuid
+  buyerOrgId        String    @map("buyer_org_id") @db.Uuid
+  supplierOrgId     String    @map("supplier_org_id") @db.Uuid
+  revisionNo        Int       @map("revision_no")
+  isDraft           Boolean   @default(true) @map("is_draft")
+  subtotalPaise     BigInt    @default(0) @map("subtotal_paise")
+  discountPaise     BigInt    @default(0) @map("discount_paise")
+  taxPaise          BigInt    @default(0) @map("tax_paise")
+  freightPaise      BigInt    @default(0) @map("freight_paise")
+  otherChargesPaise BigInt    @default(0) @map("other_charges_paise")
+  totalPaise        BigInt    @default(0) @map("total_paise") // computed server-side only
+  currency          String    @default("INR") @db.Char(3)
+  leadTimeDays      Int?      @map("lead_time_days")
+  deliveryTerms     String?   @map("delivery_terms")
+  paymentTerms      String?   @map("payment_terms")
+  warranty          String?
+  validUntil        DateTime? @map("valid_until") @db.Timestamptz(6)
+  notes             String?
+  createdBy         String    @map("created_by") @db.Uuid
+  submittedAt       DateTime? @map("submitted_at") @db.Timestamptz(6)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  quotation   Quotation             @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+  items       QuotationItem[]
+  attachments QuotationAttachment[]
+
+  @@unique([quotationId, revisionNo])
+  @@map("quotation_revisions")
+  @@schema("app")
+}
+
+model QuotationItem {
+  id               String   @id @default(dbgenerated("app.uuidv7()")) @db.Uuid
+  revisionId       String   @map("revision_id") @db.Uuid
+  buyerOrgId       String   @map("buyer_org_id") @db.Uuid
+  supplierOrgId    String   @map("supplier_org_id") @db.Uuid
+  rfqItemId        String   @map("rfq_item_id") @db.Uuid
+  quantity         Decimal  @db.Decimal(18, 4)
+  unitCode         String   @map("unit_code")
+  unitPricePaise   BigInt   @map("unit_price_paise")
+  taxRateBps       Int      @map("tax_rate_bps") // 1800 = 18% GST
+  lineTotalPaise   BigInt   @map("line_total_paise")
+  moq              Decimal? @db.Decimal(18, 4)
+  isCompliant      Boolean  @default(true) @map("is_compliant")
+  exceptions       String? // technical deviations from the RFQ line
+  offeredProductId String?  @map("offered_product_id") @db.Uuid
+
+  revision QuotationRevision @relation(fields: [revisionId], references: [id], onDelete: Cascade)
+  rfqItem  RfqItem           @relation(fields: [rfqItemId], references: [id])
+
+  @@unique([revisionId, rfqItemId])
+  @@map("quotation_items")
+  @@schema("app")
+}
+
+model QuotationAttachment {
+  revisionId    String @map("revision_id") @db.Uuid
+  fileId        String @map("file_id") @db.Uuid
+  buyerOrgId    String @map("buyer_org_id") @db.Uuid
+  supplierOrgId String @map("supplier_org_id") @db.Uuid
+
+  revision QuotationRevision @relation(fields: [revisionId], references: [id], onDelete: Cascade)
+  file     File              @relation(fields: [fileId], references: [id])
+
+  @@id([revisionId, fileId])
+  @@map("quotation_attachments")
+  @@schema("app")
+}
+
+// ---------------------------------------------------------------------------
+// Orders: record-only in the pilot (Sprint 5 "Record order"; full module in Phase 8)
+// ---------------------------------------------------------------------------
+
+model Order {
+  id            String      @id @default(dbgenerated("app.uuidv7()")) @db.Uuid
+  number        String      @unique // PO-2027-000012
+  buyerOrgId    String      @map("buyer_org_id") @db.Uuid
+  supplierOrgId String      @map("supplier_org_id") @db.Uuid
+  rfqId         String?     @map("rfq_id") @db.Uuid
+  quotationId   String?     @map("quotation_id") @db.Uuid
+  revisionId    String?     @map("revision_id") @db.Uuid // the exact terms that were awarded
+  status        OrderStatus @default(recorded)
+  totalPaise    BigInt      @map("total_paise")
+  currency      String      @default("INR") @db.Char(3)
+  buyerPoNumber String?     @map("buyer_po_number")
+  notes         String?
+  createdBy     String      @map("created_by") @db.Uuid
+  createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@index([buyerOrgId, createdAt(sort: Desc)])
+  @@index([supplierOrgId, createdAt(sort: Desc)])
+  @@map("orders")
+  @@schema("app")
+}
+
+// ---------------------------------------------------------------------------
+// Communication (module: Communication)
+// ---------------------------------------------------------------------------
+
+model Conversation {
+  id             String              @id @default(dbgenerated("app.uuidv7()")) @db.Uuid
+  contextType    ConversationContext @map("context_type")
+  rfqId          String?             @map("rfq_id") @db.Uuid
+  productId      String?             @map("product_id") @db.Uuid
+  supplierOrgId  String?             @map("supplier_org_id") @db.Uuid
+  createdByOrgId String              @map("created_by_org_id") @db.Uuid
+  lastMessageAt  DateTime?           @map("last_message_at") @db.Timestamptz(6)
+  createdAt      DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  participants ConversationParticipant[]
+  messages     Message[]
+
+  @@index([rfqId])
+  @@map("conversations")
+  @@schema("app")
+}
+
+/// Participation is per organization. Read state is per user (ConversationRead).
+model ConversationParticipant {
+  conversationId String   @map("conversation_id") @db.Uuid
+  orgId          String   @map("org_id") @db.Uuid
+  joinedAt       DateTime @default(now()) @map("joined_at") @db.Timestamptz(6)
+  isBlocked      Boolean  @default(false) @map("is_blocked")
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@id([conversationId, orgId])
+  @@index([orgId, conversationId]) // used by app.is_conversation_participant()
+  @@map("conversation_participants")
+  @@schema("app")
+}
+
+model ConversationRead {
+  conversationId String   @map("conversation_id") @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  lastReadAt     DateTime @map("last_read_at") @db.Timestamptz(6)
+
+  @@id([conversationId, userId])
+  @@map("conversation_reads")
+  @@schema("app")
+}
+
+model Message {
+  id             String    @id @default(dbgenerated("app.uuidv7()")) @db.Uuid
+  conversationId String    @map("conversation_id") @db.Uuid
+  senderUserId   String    @map("sender_user_id") @db.Uuid
+  senderOrgId    String    @map("sender_org_id") @db.Uuid
+  body           String
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  editedAt       DateTime? @map("edited_at") @db.Timestamptz(6)
+  deletedAt      DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  conversation Conversation        @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  attachments  MessageAttachment[]
+
+  @@index([conversationId, createdAt])
+  @@map("messages")
+  @@schema("app")
+}
+
+model MessageAttachment {
+  messageId String @map("message_id") @db.Uuid
+  fileId    String @map("file_id") @db.Uuid
+
+  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  file    File    @relation(fields: [fileId], references: [id])
+
+  @@id([messageId, fileId])
+  @@map("message_attachments")
+  @@schema("app")
+}
+
+model OrgBlock {
+  blockerOrgId String   @map("blocker_org_id") @db.Uuid
+  blockedOrgId String   @map("blocked_org_id") @db.Uuid
+  createdBy    String   @map("created_by") @db.Uuid
+  reason       String?
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@id([blockerOrgId, blockedOrgId])
+  @@map("org_blocks")
+  @@schema("app")
+}
+
+// ---------------------------------------------------------------------------
+// Supplier CRM (Sprint 6)
+// ---------------------------------------------------------------------------
+
+model CrmContact {
+  id            String   @id @default(dbgenerated("app.uuidv7()")) @db.Uuid
+  supplierOrgId String   @map("supplier_org_id") @db.Uuid
+  buyerOrgId    String?  @map("buyer_org_id") @db.Uuid
+  name          String
+  notes         String?
+  source        String // rfq | enquiry | manual
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  tasks CrmTask[]
+
+  @@index([supplierOrgId])
+  @@map("crm_contacts")
+  @@schema("app")
+}
+
+model CrmTask {
+  id            String    @id @default(dbgenerated("app.uuidv7()")) @db.Uuid
+  supplierOrgId String    @map("supplier_org_id") @db.Uuid
+  contactId     String?   @map("contact_id") @db.Uuid
+  title         String
+  dueAt         DateTime  @map("due_at") @db.Timestamptz(6)
+  doneAt        DateTime? @map("done_at") @db.Timestamptz(6)
+  assignedTo    String?   @map("assigned_to") @db.Uuid
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  contact CrmContact? @relation(fields: [contactId], references: [id], onDelete: SetNull)
+
+  @@index([supplierOrgId, doneAt, dueAt])
+  @@map("crm_tasks")
+  @@schema("app")
+}
+
+// ---------------------------------------------------------------------------
+// Shared platform modules: Audit, Notifications, Reports, Feature flags, counters
+// ---------------------------------------------------------------------------
+
+/// Append-only (UPDATE/DELETE revoked from every role except the retention job). Written in the same tx.
+model AuditEvent {
+  id              String   @id @default(dbgenerated("app.uuidv7()")) @db.Uuid
+  actorId         String?  @map("actor_id") @db.Uuid // null for system
+  actorOrgId      String?  @map("actor_org_id") @db.Uuid
+  isPlatformAdmin Boolean  @default(false) @map("is_platform_admin")
+  orgId           String?  @map("org_id") @db.Uuid // org the target belongs to
+  action          String // e.g. "rfq.awarded", "verification.approved", "member.role_changed"
+  targetType      String   @map("target_type")
+  targetId        String   @map("target_id") @db.Uuid
+  before          Json?
+  after           Json?
+  reason          String?
+  ip              String?  @db.Inet
+  requestId       String?  @map("request_id")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@index([orgId, createdAt(sort: Desc)])
+  @@index([targetType, targetId])
+  @@index([actorId, createdAt(sort: Desc)])
+  @@map("audit_events")
+  @@schema("app")
+}
+
+model Notification {
+  id        String    @id @default(dbgenerated("app.uuidv7()")) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  orgId     String?   @map("org_id") @db.Uuid
+  type      String // rfq.received | quotation.submitted | message.received | ...
+  title     String
+  body      String
+  link      String?
+  data      Json?
+  eventKey  String    @map("event_key") // idempotency: source event id + type
+  readAt    DateTime? @map("read_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user       User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deliveries NotificationDelivery[]
+
+  @@unique([userId, eventKey])
+  @@index([userId, readAt, createdAt(sort: Desc)])
+  @@map("notifications")
+  @@schema("app")
+}
+
+model NotificationDelivery {
+  id                String              @id @default(dbgenerated("app.uuidv7()")) @db.Uuid
+  notificationId    String              @map("notification_id") @db.Uuid
+  channel           NotificationChannel
+  status            DeliveryStatus      @default(pending)
+  attempts          Int                 @default(0)
+  providerMessageId String?             @map("provider_message_id")
+  lastError         String?             @map("last_error")
+  sentAt            DateTime?           @map("sent_at") @db.Timestamptz(6)
+  createdAt         DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  notification Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+
+  @@unique([notificationId, channel]) // one delivery per channel: retries update this row
+  @@index([status, createdAt])
+  @@map("notification_deliveries")
+  @@schema("app")
+}
+
+model NotificationPreference {
+  userId     String              @map("user_id") @db.Uuid
+  type       String // notification type or "*"
+  channel    NotificationChannel
+  enabled    Boolean
+  digest     Boolean             @default(false)
+  quietHours Json?               @map("quiet_hours") // { start: "21:00", end: "08:00" } in user timezone
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, type, channel])
+  @@map("notification_preferences")
+  @@schema("app")
+}
+
+model Report {
+  id            String       @id @default(dbgenerated("app.uuidv7()")) @db.Uuid
+  reporterId    String       @map("reporter_id") @db.Uuid
+  reporterOrgId String       @map("reporter_org_id") @db.Uuid
+  targetType    String       @map("target_type") // conversation | message | rfq | quotation | product | organization
+  targetId      String       @map("target_id") @db.Uuid
+  reason        String
+  details       String?
+  status        ReportStatus @default(open)
+  handledBy     String?      @map("handled_by") @db.Uuid
+  resolution    String?
+  createdAt     DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  resolvedAt    DateTime?    @map("resolved_at") @db.Timestamptz(6)
+
+  @@index([status, createdAt])
+  @@index([targetType, targetId])
+  @@map("reports")
+  @@schema("app")
+}
+
+model FeatureFlag {
+  key         String   @id
+  description String?
+  enabled     Boolean  @default(false)
+  rules       Json? // { orgIds: [], percentage: 0 }
+  updatedBy   String?  @map("updated_by") @db.Uuid
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  @@map("feature_flags")
+  @@schema("app")
+}
+
+/// Per-kind, per-year counters for human document numbers (ADR 013). Incremented with UPDATE ... RETURNING.
+model DocumentCounter {
+  kind      String // RFQ | QT | PO
+  year      Int
+  lastValue Int    @default(0) @map("last_value")
+
+  @@id([kind, year])
+  @@map("document_counters")
+  @@schema("app")
+}
+
+/// Per-user and per-org rate limits kept in Postgres (plan 5.1). Fixed windows, cleaned by pg_cron.
+model RateLimitBucket {
+  key         String // "rfq.create:org:<uuid>"
+  windowStart DateTime @map("window_start") @db.Timestamptz(6)
+  count       Int      @default(0)
+
+  @@id([key, windowStart])
+  @@map("rate_limit_buckets")
+  @@schema("app")
+}
