@@ -11,7 +11,6 @@ Status: Phase 1 draft for review. Implements ADR 004. The policies are written a
 | app_admin | `service_role` (Supabase) | Job handlers acting across orgs (RFQ distribution, search refresh, notifications, retention) and audited platform-admin endpoints, only through the `AdminDb` provider | Bypassed |
 | migrator | `postgres` via Supabase CLI | `supabase db push` in CI; break-glass access | Owner |
 | (public) | `anon` | Nothing in `app`. Public pages go through the API. | No grants |
-| (internal) | `app_definer` (nologin) | Owns the `security definer` helper functions, with `search_path = ''` | n/a |
 
 Grants: `authenticated` gets `select, insert, update, delete` on `app` tables only where a policy below allows the
 operation; tables with no write policy get `select` only. `usage` on schema `app` for `authenticated` and
@@ -19,7 +18,7 @@ operation; tables with no write policy get `select` only. `usage` on schema `app
 
 ## Helper functions
 
-All `stable`, `security definer`, owned by `app_definer`, `set search_path = ''`. Policies call them as
+All `stable`, `security definer`, owned by the migration role (`postgres`, which bypasses RLS so the helpers can read membership tables without recursive policy checks), with `set search_path = ''`. Policies call them as
 `(select app.fn())` so Postgres evaluates them once per statement.
 
 ```sql

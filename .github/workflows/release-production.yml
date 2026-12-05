@@ -1,0 +1,77 @@
+name: Release to production
+
+# Manual release (delivery plan 2.6). The `production` GitHub environment must require approval
+# from the engineering lead. Migrations must be expand-only so the previous build keeps working.
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Commit or tag on main that passed staging
+        required: true
+        default: main
+
+concurrency:
+  group: release-production
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: vars.SUPABASE_PRODUCTION_PROJECT_REF != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Apply migrations to production
+        run: |
+          pnpm exec supabase link --project-ref "${{ vars.SUPABASE_PRODUCTION_PROJECT_REF }}"
+          pnpm exec supabase db push
+      - name: Deploy API
+        env:
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_API_PROJECT_ID }}
+        run: |
+          npx --yes vercel@latest pull --yes --environment=production --token "$VERCEL_TOKEN" --cwd apps/api
+          npx --yes vercel@latest deploy --prod --token "$VERCEL_TOKEN" --cwd apps/api
+      - name: Deploy web
+        env:
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_WEB_PROJECT_ID }}
+        run: |
+          npx --yes vercel@latest pull --yes --environment=production --token "$VERCEL_TOKEN" --cwd apps/web
+          npx --yes vercel@latest deploy --prod --token "$VERCEL_TOKEN" --cwd apps/web
+      - name: Smoke tests
+        id: smoke
+        env:
+          BASE_URL: ${{ vars.PRODUCTION_WEB_URL }}
+        run: |
+          pnpm --filter @sutr/web exec playwright install --with-deps chromium
+          pnpm --filter @sutr/web exec playwright test --project=chromium
+          curl -fsS "$BASE_URL/api/v1/health/ready"
+      - name: Roll back on failed smoke tests
+        if: failure() && steps.smoke.outcome == 'failure'
+        run: |
+          VERCEL_PROJECT_ID=${{ vars.VERCEL_WEB_PROJECT_ID }} npx --yes vercel@latest rollback --yes --token "$VERCEL_TOKEN"
+          VERCEL_PROJECT_ID=${{ vars.VERCEL_API_PROJECT_ID }} npx --yes vercel@latest rollback --yes --token "$VERCEL_TOKEN"
+          echo "::error::Smoke tests failed; Vercel rolled back. Database migrations stay (they are expand-only)."
+      - name: Tag release
+        run: |
+          base="v$(TZ=Asia/Kolkata date +%Y.%m.%d)"
+          n=$(git tag -l "$base-*" | wc -l); tag="$base-$((n + 1))"
+          git tag "$tag" && git push origin "$tag"
+          echo "Released $tag" >> "$GITHUB_STEP_SUMMARY"

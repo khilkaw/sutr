@@ -1,0 +1,10 @@
+pnpm-lock.yaml
+**/dist
+**/.next
+**/coverage
+**/src/generated
+supabase/.temp
+supabase/.branches
+docs/**/*.md
+packages/database/prisma/schema.prisma
+**/next-env.d.ts

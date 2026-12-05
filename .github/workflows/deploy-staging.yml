@@ -1,0 +1,64 @@
+name: Deploy staging
+
+# Merge to main: apply new migrations to the staging Supabase project, deploy API then web to the
+# Vercel "staging" environment, then run smoke tests (delivery plan 2.6). Skips until the staging
+# variables and secrets listed in docs/operations/environments.md are configured.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    if: vars.SUPABASE_STAGING_PROJECT_REF != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: staging
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ vars.VERCEL_ORG_ID }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Apply migrations to staging (expand-only)
+        run: |
+          pnpm exec supabase link --project-ref "${{ vars.SUPABASE_STAGING_PROJECT_REF }}"
+          pnpm exec supabase db push
+      - name: Deploy API
+        id: api
+        env:
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_API_PROJECT_ID }}
+        run: |
+          npx --yes vercel@latest pull --yes --environment=staging --token "$VERCEL_TOKEN" --cwd apps/api
+          url=$(npx --yes vercel@latest deploy --target=staging --token "$VERCEL_TOKEN" --cwd apps/api)
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+      - name: Deploy web
+        id: web
+        env:
+          VERCEL_PROJECT_ID: ${{ vars.VERCEL_WEB_PROJECT_ID }}
+        run: |
+          npx --yes vercel@latest pull --yes --environment=staging --token "$VERCEL_TOKEN" --cwd apps/web
+          url=$(npx --yes vercel@latest deploy --target=staging --token "$VERCEL_TOKEN" --cwd apps/web)
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+      - name: Smoke tests on staging
+        env:
+          BASE_URL: ${{ vars.STAGING_WEB_URL }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+        run: |
+          pnpm --filter @sutr/web exec playwright install --with-deps chromium
+          pnpm --filter @sutr/web exec playwright test --project=chromium
+          curl -fsS -H "x-vercel-protection-bypass: $VERCEL_AUTOMATION_BYPASS_SECRET" "$BASE_URL/api/v1/health/ready"
