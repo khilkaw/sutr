@@ -46,4 +46,4 @@ decisions, tests and risks in the PR.
 
 The Impeccable design skill is installed for Claude Code in `.claude/skills/impeccable/`, with its design-check hooks in
 `.claude/settings.json`. Use `/impeccable` for UI design, critique and polish. Product context lives in `PRODUCT.md`
-(once written) and the visual system in `DESIGN.md`. Upgrade with `npx impeccable update`; don't hand-edit the skill files.
+and the visual system in `DESIGN.md`. Upgrade with `npx impeccable update`; don't hand-edit the skill files.
