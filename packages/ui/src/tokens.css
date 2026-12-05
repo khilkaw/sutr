@@ -1,11 +1,388 @@
-/* Design tokens from the prototype: Inter + Space Grotesk, slate neutrals, blue accent (Sprint 1 refines). */
-@theme {
-  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
-  --font-display: 'Space Grotesk', 'Inter', ui-sans-serif, sans-serif;
-  --color-brand-50: #eff6ff;
-  --color-brand-100: #dbeafe;
-  --color-brand-500: #3b82f6;
-  --color-brand-600: #2563eb;
-  --color-brand-700: #1d4ed8;
-  --color-brand-900: #1e3a8a;
+/* Sutr design tokens (brand kit v0.3, 5 Dec 2026). Source of truth: brand/tokens/tokens.json in the project's brand
+   folder; the visual system and its rules are in DESIGN.md at the repo root.
+   Light is the default theme; dark comes from [data-theme="dark"] or .dark, or the OS setting when no theme is set.
+   Use the semantic utilities (bg-surface, text-ink, bg-primary text-on-primary, border-border, text-link ...), and reach
+   for the navy-* / teal-* ramps only where no semantic token fits. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *, .dark, .dark *));
+@theme inline {
+  --color-*: initial; /* only Sutr colours exist: no Tailwind default palette */
+  --color-white: #ffffff;
+  --color-black: #000000;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-inverse: var(--surface-inverse);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-subtle: var(--ink-subtle);
+  --color-ink-inverse: var(--ink-inverse);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--on-primary);
+  --color-primary-soft: var(--primary-soft);
+  --color-on-primary-soft: var(--on-primary-soft);
+  --color-link: var(--link);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-on-accent: var(--on-accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent-soft: var(--on-accent-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-on-danger: var(--on-danger);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-focus-ring: var(--focus-ring);
+  --color-teal-50: var(--teal-50);
+  --color-teal-100: var(--teal-100);
+  --color-teal-200: var(--teal-200);
+  --color-teal-300: var(--teal-300);
+  --color-teal-400: var(--teal-400);
+  --color-teal-500: var(--teal-500);
+  --color-teal-600: var(--teal-600);
+  --color-teal-700: var(--teal-700);
+  --color-teal-800: var(--teal-800);
+  --color-teal-900: var(--teal-900);
+  --color-teal-950: var(--teal-950);
+  --color-navy-0: var(--navy-0);
+  --color-navy-25: var(--navy-25);
+  --color-navy-50: var(--navy-50);
+  --color-navy-100: var(--navy-100);
+  --color-navy-200: var(--navy-200);
+  --color-navy-300: var(--navy-300);
+  --color-navy-400: var(--navy-400);
+  --color-navy-500: var(--navy-500);
+  --color-navy-600: var(--navy-600);
+  --color-navy-700: var(--navy-700);
+  --color-navy-800: var(--navy-800);
+  --color-navy-850: var(--navy-850);
+  --color-navy-900: var(--navy-900);
+  --color-navy-950: var(--navy-950);
+  --color-navy-975: var(--navy-975);
+  --color-amber-100: var(--amber-100);
+  --color-amber-300: var(--amber-300);
+  --color-amber-500: var(--amber-500);
+  --color-amber-700: var(--amber-700);
+  --color-amber-900: var(--amber-900);
 }
+/* Literal shadow values on purpose: the theme blocks below (unlayered) override them per theme.
+   static: emit every variable, because the base styles below read some of them directly. */
+@theme static {
+  /* next/font sets the --ff-* variables on <html> (apps/web/src/app/fonts.ts); the fallbacks cover other consumers. */
+  --font-display:
+    var(--ff-anek-latin, 'Anek Latin'), var(--ff-anek-deva, 'Anek Devanagari'), 'Nirmala UI',
+    'Kohinoor Devanagari', system-ui, sans-serif;
+  --font-sans:
+    var(--ff-noto-sans, 'Noto Sans'), var(--ff-noto-deva, 'Noto Sans Devanagari'), 'Nirmala UI',
+    'Kohinoor Devanagari', Mangal, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --font-deva:
+    var(--ff-noto-deva, 'Noto Sans Devanagari'), var(--ff-anek-deva, 'Anek Devanagari'),
+    'Nirmala UI', 'Kohinoor Devanagari', Mangal, sans-serif;
+  --font-mono:
+    var(--ff-mono, 'JetBrains Mono'), ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 24px;
+  --radius-pill: 999px;
+  --shadow-xs: 0 1px 2px 0 #0e17260f;
+  --shadow-sm: 0 1px 3px 0 #0e172614, 0 1px 2px -1px #0e172614;
+  --shadow-md: 0 6px 16px -4px #0e17261f, 0 2px 4px -2px #0e172614;
+  --shadow-lg: 0 16px 40px -8px #0e172633, 0 4px 8px -4px #0e17261a;
+  --spacing-control-sm: 32px;
+  --spacing-control-md: 40px;
+  --spacing-control-lg: 48px;
+  --spacing-header: 64px;
+  --container-content: 1280px;
+  --text-display-xl: 56px;
+  --text-display-xl--line-height: 60px;
+  --text-display-xl--font-weight: 700;
+  --text-display-xl--letter-spacing: -0.02em;
+  --text-display-lg: 44px;
+  --text-display-lg--line-height: 48px;
+  --text-display-lg--font-weight: 700;
+  --text-display-lg--letter-spacing: -0.015em;
+  --text-h1: 34px;
+  --text-h1--line-height: 40px;
+  --text-h1--font-weight: 700;
+  --text-h1--letter-spacing: -0.01em;
+  --text-h2: 26px;
+  --text-h2--line-height: 32px;
+  --text-h2--font-weight: 650;
+  --text-h3: 20px;
+  --text-h3--line-height: 26px;
+  --text-h3--font-weight: 650;
+  --text-h4: 17px;
+  --text-h4--line-height: 24px;
+  --text-h4--font-weight: 600;
+  --text-body-lg: 18px;
+  --text-body-lg--line-height: 28px;
+  --text-body-lg--font-weight: 400;
+  --text-body: 16px;
+  --text-body--line-height: 24px;
+  --text-body--font-weight: 400;
+  --text-body-sm: 14px;
+  --text-body-sm--line-height: 20px;
+  --text-body-sm--font-weight: 400;
+  --text-label: 14px;
+  --text-label--line-height: 20px;
+  --text-label--font-weight: 600;
+  --text-caption: 12px;
+  --text-caption--line-height: 16px;
+  --text-caption--font-weight: 500;
+  --text-overline: 12px;
+  --text-overline--line-height: 16px;
+  --text-overline--font-weight: 600;
+  --text-overline--letter-spacing: 0.06em;
+  --text-deva-h2: 26px;
+  --text-deva-h2--line-height: 38px;
+  --text-deva-h2--font-weight: 600;
+  --text-deva-body: 16px;
+  --text-deva-body--line-height: 26px;
+  --text-deva-body--font-weight: 400;
+  --text-deva-sm: 14px;
+  --text-deva-sm--line-height: 22px;
+  --text-deva-sm--font-weight: 400;
+  --text-mono: 13px;
+  --text-mono--line-height: 20px;
+  --text-mono--font-weight: 500;
+  --text-price: 16px;
+  --text-price--line-height: 24px;
+  --text-price--font-weight: 650;
+}
+
+/* Primitives and per-theme semantic values */
+:root {
+  --teal-50: #e8faf5;
+  --teal-100: #c9f4e8;
+  --teal-200: #9eedd9;
+  --teal-300: #6ee7c7;
+  --teal-400: #3ccbb0;
+  --teal-500: #17b89c;
+  --teal-600: #13a58b;
+  --teal-700: #0c7d69;
+  --teal-800: #0a6f5e;
+  --teal-900: #0b4f45;
+  --teal-950: #0e3b3a;
+  --navy-0: #ffffff;
+  --navy-25: #f5f7f8;
+  --navy-50: #eef2f4;
+  --navy-100: #e2e8ec;
+  --navy-200: #c5cfd8;
+  --navy-300: #9daab8;
+  --navy-400: #7d8c9b;
+  --navy-500: #617386;
+  --navy-600: #4b5d70;
+  --navy-700: #33475b;
+  --navy-800: #22364a;
+  --navy-850: #172839;
+  --navy-900: #142536;
+  --navy-950: #0f1d2d;
+  --navy-975: #0b1622;
+  --amber-100: #fff3d6;
+  --amber-300: #ffc861;
+  --amber-500: #e0940a;
+  --amber-700: #8a5100;
+  --amber-900: #33270c;
+  --space-0-5: 2px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-20: 80px;
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 24px;
+  --radius-pill: 999px;
+  --control-sm: 32px;
+  --control-md: 40px;
+  --control-lg: 48px;
+  --header-h: 64px;
+  --content-max: 1280px;
+}
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f5f7f8;
+  --surface: #ffffff;
+  --surface-sunken: #eef2f4;
+  --surface-raised: #ffffff;
+  --surface-inverse: #0f1d2d;
+  --border: #e2e8ec;
+  --border-strong: #7d8c9b;
+  --ink: #142536;
+  --ink-muted: #4b5d70;
+  --ink-subtle: #617386;
+  --ink-inverse: #ffffff;
+  --primary: #17b89c;
+  --primary-hover: #13a58b;
+  --on-primary: #0f1d2d;
+  --primary-soft: #e3f7f2;
+  --on-primary-soft: #0a6f5e;
+  --link: #0c7d69;
+  --accent: #6ee7c7;
+  --accent-hover: #4fddb8;
+  --on-accent: #0f1d2d;
+  --accent-soft: #e8faf5;
+  --on-accent-soft: #0a6f5e;
+  --success: #1e7a3c;
+  --success-soft: #e5f5ea;
+  --warning: #8a5100;
+  --warning-soft: #fff3d6;
+  --danger: #c2311c;
+  --danger-soft: #fde8e4;
+  --on-danger: #ffffff;
+  --info: #1f57c3;
+  --info-soft: #e8effc;
+  --focus-ring: #0c7d69;
+  --shadow-xs: 0 1px 2px 0 #0e17260f;
+  --shadow-sm: 0 1px 3px 0 #0e172614, 0 1px 2px -1px #0e172614;
+  --shadow-md: 0 6px 16px -4px #0e17261f, 0 2px 4px -2px #0e172614;
+  --shadow-lg: 0 16px 40px -8px #0e172633, 0 4px 8px -4px #0e17261a;
+}
+[data-theme='dark'],
+.dark {
+  color-scheme: dark;
+  --bg: #0b1622;
+  --surface: #0f1d2d;
+  --surface-sunken: #0b1622;
+  --surface-raised: #172839;
+  --surface-inverse: #e6edf3;
+  --border: #22364a;
+  --border-strong: #6a7d90;
+  --ink: #e6edf3;
+  --ink-muted: #a9b8c7;
+  --ink-subtle: #8798aa;
+  --ink-inverse: #0f1d2d;
+  --primary: #17b89c;
+  --primary-hover: #3ccbb0;
+  --on-primary: #0f1d2d;
+  --primary-soft: #0e3b3a;
+  --on-primary-soft: #6ee7c7;
+  --link: #6ee7c7;
+  --accent: #6ee7c7;
+  --accent-hover: #9eedd9;
+  --on-accent: #0f1d2d;
+  --accent-soft: #0b4f45;
+  --on-accent-soft: #9eedd9;
+  --success: #5fd47e;
+  --success-soft: #10321c;
+  --warning: #ffc861;
+  --warning-soft: #33270c;
+  --danger: #ff8a78;
+  --danger-soft: #3a1612;
+  --on-danger: #2a0d08;
+  --info: #8fb0f5;
+  --info-soft: #15284a;
+  --focus-ring: #6ee7c7;
+  --shadow-xs: 0 1px 2px 0 #00000066;
+  --shadow-sm: 0 1px 3px 0 #00000080;
+  --shadow-md: 0 6px 16px -4px #000000a6;
+  --shadow-lg: 0 16px 40px -8px #000000cc;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']):not(.light) {
+    color-scheme: dark;
+    --bg: #0b1622;
+    --surface: #0f1d2d;
+    --surface-sunken: #0b1622;
+    --surface-raised: #172839;
+    --surface-inverse: #e6edf3;
+    --border: #22364a;
+    --border-strong: #6a7d90;
+    --ink: #e6edf3;
+    --ink-muted: #a9b8c7;
+    --ink-subtle: #8798aa;
+    --ink-inverse: #0f1d2d;
+    --primary: #17b89c;
+    --primary-hover: #3ccbb0;
+    --on-primary: #0f1d2d;
+    --primary-soft: #0e3b3a;
+    --on-primary-soft: #6ee7c7;
+    --link: #6ee7c7;
+    --accent: #6ee7c7;
+    --accent-hover: #9eedd9;
+    --on-accent: #0f1d2d;
+    --accent-soft: #0b4f45;
+    --on-accent-soft: #9eedd9;
+    --success: #5fd47e;
+    --success-soft: #10321c;
+    --warning: #ffc861;
+    --warning-soft: #33270c;
+    --danger: #ff8a78;
+    --danger-soft: #3a1612;
+    --on-danger: #2a0d08;
+    --info: #8fb0f5;
+    --info-soft: #15284a;
+    --focus-ring: #6ee7c7;
+    --shadow-xs: 0 1px 2px 0 #00000066;
+    --shadow-sm: 0 1px 3px 0 #00000080;
+    --shadow-md: 0 6px 16px -4px #000000a6;
+    --shadow-lg: 0 16px 40px -8px #000000cc;
+  }
+}
+
+/* Base */
+html {
+  font-family: var(--font-sans);
+  color: var(--ink);
+  background: var(--bg);
+  -webkit-text-size-adjust: 100%;
+}
+:lang(mr),
+:lang(hi) {
+  font-family: var(--font-deva);
+  line-height: 1.6;
+}
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* shadcn/ui aliases: lets shadcn components pick up Sutr tokens unchanged */
+:root,
+[data-theme='light'],
+[data-theme='dark'],
+.dark {
+  --background: var(--bg);
+  --foreground: var(--ink);
+  --card: var(--surface);
+  --card-foreground: var(--ink);
+  --popover: var(--surface-raised);
+  --popover-foreground: var(--ink);
+  --primary-foreground: var(--on-primary);
+  --secondary: var(--surface-sunken);
+  --secondary-foreground: var(--ink);
+  --muted: var(--surface-sunken);
+  --muted-foreground: var(--ink-muted);
+  --accent-foreground: var(--on-accent);
+  --destructive: var(--danger);
+  --destructive-foreground: var(--on-danger);
+  --input: var(--border-strong);
+  --ring: var(--focus-ring);
+  --radius: var(--radius-md);
+}
+/* note: shadcn also reads --primary, --accent and --border, which Sutr already defines with the same meaning. */

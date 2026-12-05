@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 test('home page renders', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Business, Connected' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Business, connected.' })).toBeVisible();
 });
 
 test('web health check responds', async ({ request }) => {

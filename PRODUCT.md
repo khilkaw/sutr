@@ -57,8 +57,9 @@ verification levels, and ranking by relevance and trust rather than subscription
 ## Brand Commitments
 
 - Name: **Sutr**. Tagline: "Business, connected."
-- Approved logo: the "Thread S" mark with a lowercase wordmark. Source files and tokens live outside this repo in the
-  project's `brand/` folder and are not committed yet.
+- Approved logo: the "Thread S" mark with a lowercase wordmark under a shirorekha bar. The logo SVGs and icons are in
+  `apps/web/public/brand/` and `apps/web/src/app/`; colours, type and rules are in `DESIGN.md` and
+  `packages/ui/src/tokens.css`.
 - Voice: plain, direct and trustworthy; no hype, no inflated claims.
 
 ## Evidence on Hand
