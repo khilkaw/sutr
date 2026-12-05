@@ -7,7 +7,7 @@ transition not listed here is rejected with `RFQ_INVALID_TRANSITION` / `QUOTATIO
 
 ## RFQ
 
-Interpretation of the business plan's statuses: **open** means submitted by the buyer but not yet distributed (waiting
+Meaning of the business plan's statuses (confirmed by the founder, 2026-12-05): **open** means submitted by the buyer but not yet distributed (waiting
 for first-RFQ manual review, delivery plan 0.4); **sent** means distributed to recipients.
 
 ```mermaid
@@ -115,5 +115,9 @@ Rules that hold in every state:
 
 - Submitted revisions are never modified (trigger). Comparison always shows the current revision and a link to history.
 - Totals are computed only by the server from line items (ADR 011).
-- A supplier never sees other suppliers' quotations, counts or prices. Whether to show "you are among N suppliers"
-  is a product decision for Phase 0 (default: no).
+- A supplier never sees other suppliers' identities, quotations, prices or terms.
+- **Competition counts (founder decision, 2026-12-05):** once an RFQ is distributed, each recipient supplier sees two
+  numbers: how many suppliers received the RFQ, and how many have submitted a quotation so far. The aim is to
+  encourage competitive quotes. Counts only, never names, prices, ranks or "lowest quote" hints. The counts update
+  live (Realtime event `rfq.counts_updated` on `org:{supplierOrgId}`) and stop changing once the RFQ leaves the
+  quoting states.

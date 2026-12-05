@@ -1,6 +1,6 @@
 # ADR 004: Row-Level Security on every org-owned table, applied to API queries
 
-- Status: Proposed
+- Status: Accepted (founder, 2026-12-05, PR 1)
 - Date: 2026-12-05
 - Deciders: Akhil Kawle (founder), engineering lead (to be named)
 - Plan reference: delivery plan 1.3 (ADR 004), 1.4, 5.1, 5.2; business plan 5.1, 7.5, Scenario F

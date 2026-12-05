@@ -1,6 +1,6 @@
 # ADR 006: One denormalized search document per product in Postgres
 
-- Status: Proposed
+- Status: Accepted (founder, 2026-12-05, PR 1)
 - Date: 2026-12-05
 - Deciders: Akhil Kawle (founder), engineering lead (to be named)
 - Plan reference: delivery plan 1.3 (ADR 006), Sprint 4; business plan 5.5, 7.7

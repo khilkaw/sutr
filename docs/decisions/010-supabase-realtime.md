@@ -1,6 +1,6 @@
 # ADR 010: Supabase Realtime private channels for live updates
 
-- Status: Proposed
+- Status: Accepted (founder, 2026-12-05, PR 1)
 - Date: 2026-12-05
 - Deciders: Akhil Kawle (founder), engineering lead (to be named)
 - Plan reference: delivery plan 1.3 (ADR 010), Sprint 6; business plan 5.8
@@ -20,7 +20,7 @@ notification badge should update without reloading. The API runs as serverless f
   | Topic | Joinable by | Events |
   |---|---|---|
   | `user:{userId}` | that user | `notification.created`, `badge.updated` |
-  | `org:{orgId}` | active members of the org | `rfq.received`, `dashboard.updated` |
+  | `org:{orgId}` | active members of the org | `rfq.received`, `rfq.counts_updated`, `dashboard.updated` |
   | `rfq:{rfqId}:buyer` | active members of the buyer org | `quotation.submitted`, `quotation.revised`, `recipient.updated` |
   | `conversation:{conversationId}` | members of participant orgs | `message.created`, `message.read` |
 

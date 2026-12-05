@@ -39,7 +39,7 @@ browser to Realtime.
 | RFQ | I | Buyer phone exposed to all recipients | `share_buyer_phone` false by default; contact fields returned only when shared |
 | RFQ | S / D | Fake or spam RFQs to harvest quotes or flood suppliers | first RFQ manual review; 15-recipient cap; per-org rate limits; abuse rules (plan 5.1) |
 | RFQ | T | Illegal state change (award after cancel) | single transition function with allowed-transition table; no direct update policy |
-| Quotation | I | Supplier sees competitor prices | RLS on `supplier_org_id`; no counts or prices of others in any response; tests (Scenario F) |
+| Quotation | I | Supplier sees competitor prices or identities | RLS on `supplier_org_id`; recipients get only the invited and quoted counts (founder decision), computed by a `security definer` function that returns two integers; never names, prices or ranks; tests (Scenario F) |
 | Quotation | T | Terms changed after submission | frozen revisions enforced by trigger; revisions kept |
 | Quotation | T | Client sends manipulated totals | totals computed on server only (ADR 011) |
 | Quotation | R | Supplier denies quoting a price | immutable revision with `created_by`, timestamps, audit event |

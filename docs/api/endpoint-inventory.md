@@ -204,7 +204,7 @@ this API. The custom access token hook is a Postgres function.
 | Method | Path | Permission | Policy / notes |
 |---|---|---|---|
 | GET | `/supplier/rfqs` | `rfq:inbox:read` | RFQs where active org is a recipient; non-draft |
-| GET | `/supplier/rfqs/:id` | `rfq:inbox:read` | recipient only, else 404; buyer contact only if shared; marks recipient `viewed` |
+| GET | `/supplier/rfqs/:id` | `rfq:inbox:read` | recipient only, else 404; buyer contact only if shared; includes `recipientCount` and `quotedCount` (counts only, no names or prices); marks recipient `viewed` |
 | POST | `/supplier/rfqs/:id/accept` | `rfq:respond` | |
 | POST | `/supplier/rfqs/:id/decline` | `rfq:respond` | reason |
 | GET | `/supplier/rfqs/:id/clarifications` | `rfq:inbox:read` | own questions plus public answered ones |

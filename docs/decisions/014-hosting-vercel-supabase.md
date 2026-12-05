@@ -1,6 +1,6 @@
 # ADR 014: Vercel Pro (bom1) + Supabase Pro (Mumbai); Firebase for push only
 
-- Status: Proposed
+- Status: Accepted (founder, 2026-12-05, PR 1)
 - Date: 2026-12-05
 - Deciders: Akhil Kawle (founder), engineering lead (to be named)
 - Plan reference: delivery plan 1.3 (ADR 014), 6.1, running costs; confirmed by the founder on 2026-12-05

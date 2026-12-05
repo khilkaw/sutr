@@ -1,6 +1,6 @@
 # ADR 012: Private Supabase Storage, signed URLs, quarantine and malware scan
 
-- Status: Proposed
+- Status: Accepted (founder, 2026-12-05, PR 1)
 - Date: 2026-12-05
 - Deciders: Akhil Kawle (founder), engineering lead (to be named)
 - Plan reference: delivery plan 1.3 (ADR 012), Sprint 2, 5.1; business plan 7.9, Scenario F

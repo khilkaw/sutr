@@ -144,6 +144,8 @@ by the API only when `share_buyer_phone` / `share_buyer_email` are set. They are
 | quotation_revisions | supplier: mine; buyer: mine on `buyer_org_id` and `is_draft = false` | supplier: mine, parent quotation mine | supplier: mine and `is_draft = true` (trigger blocks changes once submitted) | supplier: mine and `is_draft = true` |
 | quotation_items, quotation_attachments | same as quotation_revisions via `supplier_org_id` / `buyer_org_id` and parent `is_draft` | supplier: mine, parent revision draft | supplier: mine, parent revision draft | supplier: mine, parent revision draft |
 
+Recipients read the competition counts (invited, quoted) only through `app.rfq_competition_counts(rfq_id)`, a `security definer` function that checks `app.is_rfq_recipient` and returns two integers.
+
 This is the core of Scenario F: a supplier never matches a competitor's `supplier_org_id`, and a buyer never sees drafts.
 
 ### Orders (record-only)
