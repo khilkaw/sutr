@@ -16,6 +16,7 @@ export default tseslint.config(
       '**/*.config.{js,mjs,cjs,ts}',
       'scripts/**',
       'supabase/**',
+      '.claude/**',
     ],
   },
   js.configs.recommended,

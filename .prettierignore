@@ -8,3 +8,6 @@ supabase/.branches
 docs/**/*.md
 packages/database/prisma/schema.prisma
 **/next-env.d.ts
+# Vendored Impeccable skill (managed by `npx impeccable update`)
+.claude/skills/
+.claude/agents/
