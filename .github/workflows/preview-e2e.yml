@@ -1,0 +1,42 @@
+name: Preview smoke tests
+
+# Vercel reports each deployment through GitHub deployment statuses. When the web preview (or
+# staging) deployment succeeds, run Playwright smoke tests and the Lighthouse budget against it.
+on:
+  deployment_status:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    if: github.event.deployment_status.state == 'success' && contains(github.event.deployment_status.environment, 'sutr-web')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      BASE_URL: ${{ github.event.deployment_status.environment_url }}
+      VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @sutr/web exec playwright install --with-deps chromium
+      - run: pnpm --filter @sutr/web exec playwright test --project=chromium --project=mobile
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: apps/web/playwright-report
+      - name: Lighthouse budget (public pages)
+        run: |
+          npx --yes @lhci/cli@0.15.x autorun \
+            --collect.url="$BASE_URL/" \
+            --collect.settings.extraHeaders="{\"x-vercel-protection-bypass\":\"$VERCEL_AUTOMATION_BYPASS_SECRET\"}" \
+            --assert.preset=lighthouse:no-pwa \
+            --assert.assertions.largest-contentful-paint="['error',{maxNumericValue:2500}]" \
+            --assert.assertions.categories:accessibility="['error',{minScore:0.9}]" \
+            --upload.target=temporary-public-storage

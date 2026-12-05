@@ -20,8 +20,10 @@
 //     need no joins for the common case.
 
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
 }
 
 datasource db {
@@ -40,6 +42,7 @@ enum OrgRole {
   supplier_member
   finance_approver // reserved for future use (business plan 5.1)
 
+  @@map("org_role")
   @@schema("app")
 }
 
@@ -47,6 +50,7 @@ enum PlatformRole {
   super_admin
   ops_admin
 
+  @@map("platform_role")
   @@schema("app")
 }
 
@@ -55,6 +59,7 @@ enum OrgStatus {
   suspended
   closed
 
+  @@map("org_status")
   @@schema("app")
 }
 
@@ -63,6 +68,7 @@ enum MembershipStatus {
   suspended
   removed
 
+  @@map("membership_status")
   @@schema("app")
 }
 
@@ -72,6 +78,7 @@ enum InvitationStatus {
   revoked
   expired
 
+  @@map("invitation_status")
   @@schema("app")
 }
 
@@ -84,6 +91,7 @@ enum SupplierType {
   fabricator
   other
 
+  @@map("supplier_type")
   @@schema("app")
 }
 
@@ -94,6 +102,7 @@ enum ProfileStatus {
   rejected
   suspended
 
+  @@map("profile_status")
   @@schema("app")
 }
 
@@ -106,6 +115,7 @@ enum VerificationType {
   certification_validated
   transaction_history
 
+  @@map("verification_type")
   @@schema("app")
 }
 
@@ -117,6 +127,7 @@ enum VerificationStatus {
   expired
   revoked
 
+  @@map("verification_status")
   @@schema("app")
 }
 
@@ -129,6 +140,7 @@ enum FilePurpose {
   quotation_attachment
   message_attachment
 
+  @@map("file_purpose")
   @@schema("app")
 }
 
@@ -141,6 +153,7 @@ enum FileStatus {
   rejected
   deleted
 
+  @@map("file_status")
   @@schema("app")
 }
 
@@ -152,6 +165,7 @@ enum AttributeDataType {
   range
   dimension
 
+  @@map("attribute_data_type")
   @@schema("app")
 }
 
@@ -162,6 +176,7 @@ enum PriceType {
   on_request
   unavailable
 
+  @@map("price_type")
   @@schema("app")
 }
 
@@ -171,6 +186,7 @@ enum Availability {
   limited
   out_of_stock
 
+  @@map("availability")
   @@schema("app")
 }
 
@@ -182,6 +198,7 @@ enum ProductStatus {
   archived
   suspended
 
+  @@map("product_status")
   @@schema("app")
 }
 
@@ -189,6 +206,7 @@ enum MediaKind {
   image
   document
 
+  @@map("media_kind")
   @@schema("app")
 }
 
@@ -205,6 +223,7 @@ enum RfqStatus {
   cancelled
   expired
 
+  @@map("rfq_status")
   @@schema("app")
 }
 
@@ -216,6 +235,7 @@ enum RecipientStatus {
   quoted
   withdrawn
 
+  @@map("recipient_status")
   @@schema("app")
 }
 
@@ -223,6 +243,7 @@ enum RecipientSource {
   buyer_selected
   platform_suggested
 
+  @@map("recipient_source")
   @@schema("app")
 }
 
@@ -230,6 +251,7 @@ enum ClarificationVisibility {
   asker_only
   all_recipients
 
+  @@map("clarification_visibility")
   @@schema("app")
 }
 
@@ -244,6 +266,7 @@ enum QuotationStatus {
   withdrawn
   expired
 
+  @@map("quotation_status")
   @@schema("app")
 }
 
@@ -252,6 +275,7 @@ enum ConversationContext {
   product
   supplier
 
+  @@map("conversation_context")
   @@schema("app")
 }
 
@@ -261,6 +285,7 @@ enum ReportStatus {
   actioned
   dismissed
 
+  @@map("report_status")
   @@schema("app")
 }
 
@@ -270,6 +295,7 @@ enum NotificationChannel {
   push
   sms
 
+  @@map("notification_channel")
   @@schema("app")
 }
 
@@ -279,6 +305,7 @@ enum DeliveryStatus {
   failed
   skipped
 
+  @@map("delivery_status")
   @@schema("app")
 }
 
@@ -289,6 +316,7 @@ enum ConsentPurpose {
   marketing
   analytics
 
+  @@map("consent_purpose")
   @@schema("app")
 }
 
@@ -298,6 +326,7 @@ enum OrderStatus {
   fulfilled
   cancelled
 
+  @@map("order_status")
   @@schema("app")
 }
 
@@ -318,7 +347,7 @@ model User {
   status              String    @default("active") // active | suspended | deletion_requested
   deletionRequestedAt DateTime? @map("deletion_requested_at") @db.Timestamptz(6)
   createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt           DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  updatedAt           DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   activeOrg         Organization?            @relation("UserActiveOrg", fields: [activeOrgId], references: [id], onDelete: SetNull)
   memberships       OrganizationMember[]
@@ -397,7 +426,7 @@ model Organization {
   suspendedReason String?   @map("suspended_reason")
   createdBy       String    @map("created_by") @db.Uuid
   createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  updatedAt       DateTime  @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   members           OrganizationMember[]
   invitations       Invitation[]
@@ -423,7 +452,7 @@ model OrganizationMember {
   status    MembershipStatus @default(active)
   invitedBy String?          @map("invited_by") @db.Uuid
   joinedAt  DateTime         @default(now()) @map("joined_at") @db.Timestamptz(6)
-  updatedAt DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+  updatedAt DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   org  Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
   user User         @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -469,7 +498,7 @@ model Branch {
   location  Unsupported("geography(Point,4326)")?
   isPrimary Boolean                               @default(false) @map("is_primary")
   createdAt DateTime                              @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt DateTime                              @updatedAt @map("updated_at") @db.Timestamptz(6)
+  updatedAt DateTime                              @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   org Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
 
@@ -501,7 +530,7 @@ model SupplierProfile {
   approvedAt         DateTime?     @map("approved_at") @db.Timestamptz(6)
   pilotStartedAt     DateTime?     @map("pilot_started_at") @db.Timestamptz(6) // start of ~12 months free
   createdAt          DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt          DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+  updatedAt          DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   org          Organization          @relation(fields: [orgId], references: [id], onDelete: Cascade)
   categories   SupplierCategory[]
@@ -575,7 +604,7 @@ model VerificationCase {
   reviewedBy     String?            @map("reviewed_by") @db.Uuid
   decisionReason String?            @map("decision_reason")
   createdAt      DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt      DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+  updatedAt      DateTime           @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   org       Organization           @relation(fields: [orgId], references: [id], onDelete: Cascade)
   documents VerificationDocument[]
@@ -670,7 +699,7 @@ model Category {
   displayOrder    Int      @default(0) @map("display_order")
   isActive        Boolean  @default(true) @map("is_active")
   createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  updatedAt       DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   parent     Category?             @relation("CategoryTree", fields: [parentId], references: [id])
   children   Category[]            @relation("CategoryTree")
@@ -751,7 +780,7 @@ model Product {
   publishedAt      DateTime?     @map("published_at") @db.Timestamptz(6)
   createdBy        String        @map("created_by") @db.Uuid
   createdAt        DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt        DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
+  updatedAt        DateTime      @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   supplierOrg    Organization            @relation(fields: [supplierOrgId], references: [id])
   category       Category                @relation(fields: [categoryId], references: [id])
@@ -948,7 +977,7 @@ model Rfq {
   awardedQuotationId   String?                               @unique @map("awarded_quotation_id") @db.Uuid
   needsReview          Boolean                               @default(false) @map("needs_review") // first RFQ of a new buyer (plan 0.4)
   createdAt            DateTime                              @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt            DateTime                              @updatedAt @map("updated_at") @db.Timestamptz(6)
+  updatedAt            DateTime                              @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   buyerOrg         Organization       @relation("RfqBuyerOrg", fields: [buyerOrgId], references: [id])
   category         Category?          @relation(fields: [categoryId], references: [id])
@@ -1080,7 +1109,7 @@ model Quotation {
   buyerViewedAt     DateTime?       @map("buyer_viewed_at") @db.Timestamptz(6)
   decisionReason    String?         @map("decision_reason") // reject / award reason
   createdAt         DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt         DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+  updatedAt         DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   rfq         Rfq                 @relation(fields: [rfqId], references: [id])
   supplierOrg Organization        @relation(fields: [supplierOrgId], references: [id])
@@ -1185,7 +1214,7 @@ model Order {
   notes         String?
   createdBy     String      @map("created_by") @db.Uuid
   createdAt     DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt     DateTime    @updatedAt @map("updated_at") @db.Timestamptz(6)
+  updatedAt     DateTime    @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   @@index([buyerOrgId, createdAt(sort: Desc)])
   @@index([supplierOrgId, createdAt(sort: Desc)])
@@ -1294,7 +1323,7 @@ model CrmContact {
   notes         String?
   source        String // rfq | enquiry | manual
   createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt     DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  updatedAt     DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   tasks CrmTask[]
 
@@ -1430,7 +1459,7 @@ model FeatureFlag {
   enabled     Boolean  @default(false)
   rules       Json? // { orgIds: [], percentage: 0 }
   updatedBy   String?  @map("updated_by") @db.Uuid
-  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  updatedAt   DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   @@map("feature_flags")
   @@schema("app")

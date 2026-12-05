@@ -24,6 +24,11 @@ Writing it three times guarantees drift.
 - Object schemas are `.strict()`: unknown keys (such as an injected `orgId`) fail validation.
 - CI fails if the generated OpenAPI file changes without being committed, so contract changes show in PR diffs.
 
+**Implementation note (Phase 2, 2026-12-05):** `nestjs-zod` does not yet declare support for NestJS 12, so the API
+uses a small `ZodValidationPipe` of its own (`apps/api/src/common/zod-validation.pipe.ts`). OpenAPI generation will use
+Zod 4's built-in JSON Schema output when the first business endpoints land in Sprint 1. The decision itself (Zod
+contracts shared by API and web) is unchanged.
+
 ## Consequences
 
 - A contract change is one edit, and type errors show every affected caller.

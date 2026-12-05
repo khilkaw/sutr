@@ -8,3 +8,10 @@ dist/
 coverage/
 packages/database/src/generated/
 .DS_Store
+supabase/.temp/
+supabase/.branches/
+supabase/.env
+playwright-report/
+test-results/
+*.tsbuildinfo
+.vercel

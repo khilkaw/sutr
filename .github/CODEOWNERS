@@ -1,0 +1,6 @@
+# Changes here need review from the owner (delivery plan 2.3).
+/supabase/                  @khilkaw
+/packages/database/         @khilkaw
+/packages/permissions/      @khilkaw
+/.github/                   @khilkaw
+/docs/decisions/            @khilkaw

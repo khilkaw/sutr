@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nestjs",
+  "regions": ["bom1"],
+  "installCommand": "cd ../.. && pnpm install --frozen-lockfile",
+  "buildCommand": "cd ../.. && pnpm turbo run build --filter=@sutr/api",
+  "ignoreCommand": "npx turbo-ignore @sutr/api",
+  "functions": {
+    "src/main.ts": { "maxDuration": 60 }
+  },
+  "crons": [{ "path": "/api/v1/internal/jobs/run-all", "schedule": "*/5 * * * *" }],
+  "git": { "deploymentEnabled": { "main": false } }
+}

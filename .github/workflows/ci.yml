@@ -1,0 +1,106 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+  TURBO_TEAM: ${{ vars.TURBO_TEAM }}
+  # Placeholders so the web build's env validation passes in CI; real values live in Vercel.
+  NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder_000000000000
+
+jobs:
+  checks:
+    name: Lint, types, unit tests, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm turbo run lint typecheck test build
+
+  database:
+    name: Migrations, RLS tests, schema drift
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Start Supabase (applies every migration from zero, then seed.sql)
+        run: pnpm exec supabase start -x studio,imgproxy,edge-runtime,logflare,vector,supavisor
+      - name: Lint database functions
+        run: pnpm db:lint
+      - name: Database tests (pgTAP)
+        run: pnpm test:db
+      - name: Prisma schema in sync with migrations
+        run: pnpm db:drift
+      - name: Block destructive migrations without approval
+        if: github.event_name == 'pull_request'
+        env:
+          ALLOWED: ${{ contains(github.event.pull_request.labels.*.name, 'allow-destructive-migration') }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          changed=$(git diff --name-only --diff-filter=AM "$BASE"...HEAD -- supabase/migrations)
+          [ -z "$changed" ] && { echo "No migration changes."; exit 0; }
+          hits=$(grep -inE '\b(drop\s+(table|column|schema|type|view|function)|alter\s+column\s+\S+\s+(set\s+data\s+)?type|truncate|rename\s+(column|to))\b' $changed || true)
+          if [ -n "$hits" ] && [ "$ALLOWED" != "true" ]; then
+            echo "::error::Destructive statements found. Use expand -> migrate -> contract, or add the 'allow-destructive-migration' label after review."
+            echo "$hits"
+            exit 1
+          fi
+          echo "Migration check passed."
+      - name: Edited migrations that may already be applied
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          edited=$(git diff --name-only --diff-filter=MD "$BASE"...HEAD -- supabase/migrations)
+          if [ -n "$edited" ]; then
+            echo "::error::Never edit or delete a merged migration; add a new one instead."
+            echo "$edited"
+            exit 1
+          fi
+
+  security:
+    name: Secrets and dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Secret scan (gitleaks)
+        run: |
+          curl -sSfL https://github.com/gitleaks/gitleaks/releases/download/v8.28.0/gitleaks_8.28.0_linux_x64.tar.gz | tar xz gitleaks
+          ./gitleaks git --redact --no-banner --exit-code 1
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Dependency audit (high and critical)
+        run: pnpm audit --prod --audit-level high

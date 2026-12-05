@@ -30,7 +30,7 @@ silently reaches nobody. The plan replaces Redis and BullMQ with Supabase Queues
    Each queue has a dead-letter queue `<name>_dlq`.
 3. **Triggering handlers.** pg_cron runs every minute and calls `net.http_post` (pg_net) to
    `POST /api/v1/internal/jobs/{queue}/run` on the API with a shared secret header (stored in Supabase Vault).
-   Vercel Cron calls the same endpoint every 5 minutes as a backstop if pg_net fails. For latency-sensitive queues
+   Vercel Cron calls `GET /api/v1/internal/jobs/run-all` every 5 minutes as a backstop if pg_net fails (Vercel Cron sends `Authorization: Bearer <CRON_SECRET>`, set to the same value as the jobs secret). For latency-sensitive queues
    (notifications), the API also fires the run endpoint without awaiting it, right after commit, so typical delivery
    is seconds, not a minute.
 4. **Handler contract.** A run reads up to N messages with `pgmq.read(queue, vt => 60, qty => N)`, processes each and
