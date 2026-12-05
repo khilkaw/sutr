@@ -1,0 +1,418 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-05T15:33:32+00:00",
+  "title": "Design System: Sutr",
+  "extensions": {
+    "colorMeta": {
+      "brand-teal": {
+        "role": "primary",
+        "displayName": "Brand Teal",
+        "tonalRamp": [
+          "#0E3B3A",
+          "#0B4F45",
+          "#0A6F5E",
+          "#0C7D69",
+          "#13A58B",
+          "#17B89C",
+          "#6EE7C7",
+          "#C9F4E8"
+        ]
+      },
+      "teal-ink": {
+        "role": "primary",
+        "displayName": "Teal Ink",
+        "tonalRamp": [
+          "#0E3B3A",
+          "#0B4F45",
+          "#0A6F5E",
+          "#0C7D69",
+          "#13A58B",
+          "#17B89C",
+          "#6EE7C7",
+          "#C9F4E8"
+        ]
+      },
+      "teal-hover": {
+        "role": "primary",
+        "displayName": "Deep Teal",
+        "tonalRamp": [
+          "#0E3B3A",
+          "#0B4F45",
+          "#0A6F5E",
+          "#0C7D69",
+          "#13A58B",
+          "#17B89C",
+          "#6EE7C7",
+          "#C9F4E8"
+        ]
+      },
+      "teal-wash": {
+        "role": "primary",
+        "displayName": "Teal Wash",
+        "tonalRamp": [
+          "#0E3B3A",
+          "#0B4F45",
+          "#0A6F5E",
+          "#0C7D69",
+          "#13A58B",
+          "#17B89C",
+          "#6EE7C7",
+          "#C9F4E8"
+        ]
+      },
+      "teal-ink-deep": {
+        "role": "primary",
+        "displayName": "Deep Teal Ink",
+        "tonalRamp": [
+          "#0E3B3A",
+          "#0B4F45",
+          "#0A6F5E",
+          "#0C7D69",
+          "#13A58B",
+          "#17B89C",
+          "#6EE7C7",
+          "#C9F4E8"
+        ]
+      },
+      "brand-navy": {
+        "role": "secondary",
+        "displayName": "Brand Navy",
+        "tonalRamp": [
+          "#0F1D2D",
+          "#142536",
+          "#22364A",
+          "#33475B",
+          "#617386",
+          "#9DAAB8",
+          "#E2E8EC",
+          "#F5F7F8"
+        ]
+      },
+      "teal-highlight": {
+        "role": "tertiary",
+        "displayName": "Teal Highlight",
+        "tonalRamp": [
+          "#0E3B3A",
+          "#0B4F45",
+          "#0A6F5E",
+          "#0C7D69",
+          "#13A58B",
+          "#17B89C",
+          "#6EE7C7",
+          "#C9F4E8"
+        ]
+      },
+      "canvas": {
+        "role": "neutral",
+        "displayName": "Canvas",
+        "tonalRamp": [
+          "#0F1D2D",
+          "#142536",
+          "#22364A",
+          "#33475B",
+          "#617386",
+          "#9DAAB8",
+          "#E2E8EC",
+          "#F5F7F8"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Surface",
+        "tonalRamp": [
+          "#0F1D2D",
+          "#142536",
+          "#22364A",
+          "#33475B",
+          "#617386",
+          "#9DAAB8",
+          "#E2E8EC",
+          "#F5F7F8"
+        ]
+      },
+      "surface-sunken": {
+        "role": "neutral",
+        "displayName": "Sunken Surface",
+        "tonalRamp": [
+          "#0F1D2D",
+          "#142536",
+          "#22364A",
+          "#33475B",
+          "#617386",
+          "#9DAAB8",
+          "#E2E8EC",
+          "#F5F7F8"
+        ]
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "tonalRamp": [
+          "#0F1D2D",
+          "#142536",
+          "#22364A",
+          "#33475B",
+          "#617386",
+          "#9DAAB8",
+          "#E2E8EC",
+          "#F5F7F8"
+        ]
+      },
+      "outline": {
+        "role": "neutral",
+        "displayName": "Outline",
+        "tonalRamp": [
+          "#0F1D2D",
+          "#142536",
+          "#22364A",
+          "#33475B",
+          "#617386",
+          "#9DAAB8",
+          "#E2E8EC",
+          "#F5F7F8"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "tonalRamp": [
+          "#0F1D2D",
+          "#142536",
+          "#22364A",
+          "#33475B",
+          "#617386",
+          "#9DAAB8",
+          "#E2E8EC",
+          "#F5F7F8"
+        ]
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Muted Ink",
+        "tonalRamp": [
+          "#0F1D2D",
+          "#142536",
+          "#22364A",
+          "#33475B",
+          "#617386",
+          "#9DAAB8",
+          "#E2E8EC",
+          "#F5F7F8"
+        ]
+      },
+      "ink-subtle": {
+        "role": "neutral",
+        "displayName": "Subtle Ink",
+        "tonalRamp": [
+          "#0F1D2D",
+          "#142536",
+          "#22364A",
+          "#33475B",
+          "#617386",
+          "#9DAAB8",
+          "#E2E8EC",
+          "#F5F7F8"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display-xl": {
+        "displayName": "Display XL",
+        "purpose": "Marketing heroes only."
+      },
+      "display-lg": {
+        "displayName": "Display L",
+        "purpose": "Marketing heroes and the landing headline."
+      },
+      "h1": {
+        "displayName": "H1",
+        "purpose": "Page titles."
+      },
+      "h2": {
+        "displayName": "H2",
+        "purpose": "Section heads."
+      },
+      "h3": {
+        "displayName": "H3",
+        "purpose": "Sub-sections."
+      },
+      "h4": {
+        "displayName": "Title",
+        "purpose": "Card and dialog titles."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Default running text."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Buttons, form labels, tabs."
+      },
+      "price": {
+        "displayName": "Price",
+        "purpose": "Money and quantities, tabular figures."
+      }
+    },
+    "shadows": [
+      {
+        "name": "xs",
+        "value": "0 1px 2px 0 #0E17260F",
+        "purpose": "Resting card that needs a touch of lift."
+      },
+      {
+        "name": "sm",
+        "value": "0 1px 3px 0 #0E172614, 0 1px 2px -1px #0E172614",
+        "purpose": "Sticky headers and toolbars."
+      },
+      {
+        "name": "md",
+        "value": "0 6px 16px -4px #0E17261F, 0 2px 4px -2px #0E172614",
+        "purpose": "Menus and popovers."
+      },
+      {
+        "name": "lg",
+        "value": "0 16px 40px -8px #0E172633, 0 4px 8px -4px #0E17261A",
+        "purpose": "Dialogs and sheets."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-standard",
+        "value": "150ms ease",
+        "purpose": "Colour and background changes on hover and press."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one teal action per view. Navy text on teal.",
+      "html": "<button class=\"ds-btn-primary\">Send quotation</button>",
+      "css": ".ds-btn-primary { font-family: var(--font-sans); font-size: 14px; font-weight: 600; line-height: 20px; height: 40px; padding: 0 16px; border-radius: var(--radius-md); border: none; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; transition: background-color 150ms ease, color 150ms ease; background: var(--primary, #17B89C); color: var(--on-primary, #0F1D2D); } .ds-btn-primary:hover { background: var(--primary-hover, #13A58B); } .ds-btn-primary:focus-visible { outline: 2px solid var(--focus-ring, #0C7D69); outline-offset: 2px; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Every other action next to a primary.",
+      "html": "<button class=\"ds-btn-secondary\">Save draft</button>",
+      "css": ".ds-btn-secondary { font-family: var(--font-sans); font-size: 14px; font-weight: 600; line-height: 20px; height: 40px; padding: 0 16px; border-radius: var(--radius-md); border: none; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; transition: background-color 150ms ease, color 150ms ease; background: var(--surface, #FFFFFF); color: var(--ink, #142536); box-shadow: inset 0 0 0 1px var(--border-strong, #7D8C9B); } .ds-btn-secondary:hover { background: var(--surface-sunken, #EEF2F4); } .ds-btn-secondary:focus-visible { outline: 2px solid var(--focus-ring, #0C7D69); outline-offset: 2px; }"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Toolbars and tertiary actions.",
+      "html": "<button class=\"ds-btn-ghost\">Cancel</button>",
+      "css": ".ds-btn-ghost { font-family: var(--font-sans); font-size: 14px; font-weight: 600; line-height: 20px; height: 40px; padding: 0 16px; border-radius: var(--radius-md); border: none; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; transition: background-color 150ms ease, color 150ms ease; background: transparent; color: var(--ink-muted, #4B5D70); } .ds-btn-ghost:hover { background: var(--surface-sunken, #EEF2F4); color: var(--ink, #142536); } .ds-btn-ghost:focus-visible { outline: 2px solid var(--focus-ring, #0C7D69); outline-offset: 2px; }"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Destructive confirmations only.",
+      "html": "<button class=\"ds-btn-danger\">Withdraw RFQ</button>",
+      "css": ".ds-btn-danger { font-family: var(--font-sans); font-size: 14px; font-weight: 600; line-height: 20px; height: 40px; padding: 0 16px; border-radius: var(--radius-md); border: none; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; transition: background-color 150ms ease, color 150ms ease; background: var(--danger, #C2311C); color: var(--on-danger, #FFFFFF); } .ds-btn-danger:hover { background: color-mix(in srgb, var(--danger, #C2311C) 90%, transparent); } .ds-btn-danger:focus-visible { outline: 2px solid var(--focus-ring, #0C7D69); outline-offset: 2px; }"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "description": "Synthesized from tokens: no input component exists yet.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Quantity</span><input class=\"ds-input\" placeholder=\"e.g. 250\" /></label>",
+      "css": ".ds-field { display: grid; gap: 6px; font-family: var(--font-sans); } .ds-field-label { font-size: 14px; font-weight: 600; line-height: 20px; color: var(--ink, #142536); } .ds-input { height: 40px; padding: 0 12px; border-radius: var(--radius-md); border: 1px solid var(--border-strong, #7D8C9B); background: var(--surface, #FFFFFF); color: var(--ink, #142536); font: inherit; font-size: 16px; } .ds-input::placeholder { color: var(--ink-subtle, #617386); } .ds-input:focus-visible { outline: 2px solid var(--focus-ring, #0C7D69); outline-offset: 1px; border-color: var(--focus-ring, #0C7D69); }"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "description": "Synthesized from tokens: white surface on canvas, hairline border, no shadow.",
+      "html": "<div class=\"ds-card\"><p class=\"ds-card-eyebrow\">RFQ-2026-0142</p><h3 class=\"ds-card-title\">Hydraulic cylinder, 50 mm bore</h3><p class=\"ds-card-meta\">Qty 40 · Chakan · 3 of 6 suppliers quoted</p><p class=\"ds-card-sample\">Sample data</p></div>",
+      "css": ".ds-card { background: var(--surface, #FFFFFF); border: 1px solid var(--border, #E2E8EC); border-radius: var(--radius-lg); padding: 20px; font-family: var(--font-sans); max-width: 360px; } .ds-card-eyebrow { margin: 0; font-family: var(--font-mono); font-size: 13px; color: var(--link, #0C7D69); } .ds-card-title { margin: 4px 0; font-size: 17px; font-weight: 600; line-height: 24px; color: var(--ink, #142536); } .ds-card-meta { margin: 0; font-size: 14px; line-height: 20px; color: var(--ink-muted, #4B5D70); font-variant-numeric: tabular-nums; } .ds-card-sample { margin: 12px 0 0; font-size: 12px; color: var(--ink-subtle, #617386); }"
+    },
+    {
+      "name": "Status Chip",
+      "kind": "chip",
+      "description": "Synthesized from tokens: soft fill, strong text, pill shape.",
+      "html": "<span class=\"ds-chip\">Quoted</span> <span class=\"ds-chip ds-chip-highlight\">Best value</span>",
+      "css": ".ds-chip { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: var(--radius-pill); background: var(--primary-soft, #E3F7F2); color: var(--on-primary-soft, #0A6F5E); font-family: var(--font-sans); font-size: 12px; font-weight: 600; } .ds-chip-highlight { background: var(--accent, #6EE7C7); color: var(--on-accent, #0F1D2D); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Common Thread",
+    "overview": "Sutr means thread. The system is the thread that runs through a buyer's RFQ, a supplier's quotation and the\ncomparison between them: one calm, consistent line through work that is otherwise noisy. Brand navy is the ground,\nbrand teal is the thread itself, and everything else steps back so that specifications, quantities and prices read\nfirst. The feel is a well-run purchase office, not a bazaar: plain, direct and trustworthy, with no hype.\n\nMost surfaces are Operate surfaces (buyer and supplier workspaces, admin), so ambition shows as precision: dense but\ncalm tables, clear status, tabular numbers, one obvious next action. The public marketplace may carry more brand\n(navy bands, the larger display sizes), but it shares the same tokens and components. The canvas is a cool off-white\n(never pure white at page level) and surfaces are white cards separated by hairlines rather than heavy shadows.\n\nThe MVP is English only. The Devanagari faces and type sizes stay in the system so Marathi and Hindi can follow\nwithout a rework.",
+    "keyCharacteristics": [
+      "Navy ground, teal thread, cool neutral canvas.",
+      "Teal fills always carry navy text.",
+      "Flat, tonal surfaces; shadows only for things that float.",
+      "Anek for headings, Noto Sans for everything people read and type.",
+      "Numbers are tabular and aligned so quotations compare at a glance."
+    ],
+    "rules": [
+      {
+        "name": "The Navy-on-Teal Rule",
+        "body": "Text and icons on any teal fill are brand navy. White on brand teal is about 2.5:1 and fails WCAG AA; navy on teal passes.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Thread Rule",
+        "body": "One primary (teal) action per view. Secondary actions use the secondary or ghost button.",
+        "section": "colors"
+      },
+      {
+        "name": "The Semantic-First Rule",
+        "body": "Code uses semantic tokens (`bg-surface`, `text-ink`, `bg-primary text-on-primary`, `text-link`, `border-border`). The raw `navy-*` and `teal-*` ramps are for the rare case no semantic token fits. Tailwind's default palette is switched off on purpose.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two-Family Rule",
+        "body": "Anek for headings (H1 to H3 and display), Noto Sans for everything people read, type or scan. No third family; mono only for codes.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Rule",
+        "body": "Prices, quantities, counts and dates in tables use tabular figures (`tabular` class or the price style) and are right-aligned, so columns compare at a glance.",
+        "section": "typography"
+      },
+      {
+        "name": "The Float-Only Rule",
+        "body": "If it does not float (menu, popover, dialog, sticky bar), it gets a hairline, not a shadow.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** put navy text on every teal fill (buttons, highlight markers, selected chips).",
+      "**Do** use teal ink, not brand teal, for teal text and links on light surfaces.",
+      "**Do** use the semantic utilities (`bg-surface`, `text-ink`, `text-ink-muted`, `bg-primary`, `border-border`).",
+      "**Do** use tabular, right-aligned figures for prices, quantities and counts.",
+      "**Do** keep page backgrounds on canvas and content on white surfaces separated by hairlines.",
+      "**Do** pair every status colour with an icon or a word."
+    ],
+    "donts": [
+      "**Don't** put white text on brand teal or teal highlight.",
+      "**Don't** use teal highlight as a text colour or for large areas.",
+      "**Don't** reintroduce Tailwind's default palette (slate, blue, amber and so on) or the old placeholder blue, Inter or Space Grotesk.",
+      "**Don't** add more than one primary teal button to a view.",
+      "**Don't** add shadows to cards that do not float.",
+      "**Don't** show fake verification badges, ratings, prices or testimonials; label seed content \"Sample data\"."
+    ]
+  }
+}
