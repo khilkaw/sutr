@@ -15,3 +15,7 @@ playwright-report/
 test-results/
 *.tsbuildinfo
 .vercel
+
+# Personal agent settings (Impeccable consent, local Claude Code overrides)
+.claude/settings.local.json
+.impeccable/config.local.json
