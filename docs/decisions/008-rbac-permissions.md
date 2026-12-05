@@ -1,6 +1,6 @@
 # ADR 008: RBAC permission strings plus ownership policies
 
-- Status: Proposed
+- Status: Accepted (founder, 2026-12-05, PR 1)
 - Date: 2026-12-05
 - Deciders: Akhil Kawle (founder), engineering lead (to be named)
 - Plan reference: delivery plan 1.3 (ADR 008); business plan 5.1 (roles, authorization)

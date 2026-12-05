@@ -1,6 +1,6 @@
 # ADR 001: Modular monolith; no microservices
 
-- Status: Proposed
+- Status: Accepted (founder, 2026-12-05, PR 1)
 - Date: 2026-12-05
 - Deciders: Akhil Kawle (founder), engineering lead (to be named)
 - Plan reference: delivery plan 1.1 and 1.2; business plan 7.1, section 19 items 12 and 22

@@ -1,6 +1,6 @@
 # ADR 007: Supabase Auth with phone and email OTP; our own org and role tables
 
-- Status: Proposed
+- Status: Accepted (founder, 2026-12-05, PR 1)
 - Date: 2026-12-05
 - Deciders: Akhil Kawle (founder), engineering lead (to be named)
 - Plan reference: delivery plan 1.3 (ADR 007), Sprint 1, 5.1; business plan 5.1, section 20 item 10
@@ -41,7 +41,7 @@ Note: delivery plan section 0.4 still lists "Better Auth inside NestJS" as the d
 ## Consequences
 
 - No auth server to run; OTP, refresh rotation and MFA come managed. Costs nothing extra at pilot scale beyond SMS.
-- **Trade-off to accept:** Sprint 1 says session cookies are HttpOnly. Supabase Realtime (ADR 010) needs the access token
+- **Trade-off accepted by the founder (2026-12-05):** Sprint 1 says session cookies are HttpOnly. Supabase Realtime (ADR 010) needs the access token
   in browser JavaScript, so the access-token cookie cannot be HttpOnly. Mitigations: 15-minute access tokens, strict CSP
   with nonces (5.1), refresh token rotation with reuse detection, and "sign out all sessions". If this is not
   acceptable, the alternative is to proxy Realtime through the API with SSE, at the cost of running more functions.

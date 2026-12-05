@@ -1,6 +1,6 @@
 # ADR 013: UUIDv7 primary keys; human document numbers for display
 
-- Status: Proposed
+- Status: Accepted (founder, 2026-12-05, PR 1)
 - Date: 2026-12-05
 - Deciders: Akhil Kawle (founder), engineering lead (to be named)
 - Plan reference: delivery plan 1.3 (ADR 013); business plan 7.5

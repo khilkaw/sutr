@@ -2,7 +2,7 @@
 
 ## Exit criteria (delivery plan, Phase 1)
 
-- [ ] ADRs 001 to 015 merged and approved (founder + engineering lead)
+- [x] ADRs 001 to 015 merged and approved by the founder (PR 1, 2026-12-05); engineering lead review when hired
 - [ ] ER diagram, Prisma schema draft and RLS policy list reviewed
 - [ ] API endpoint inventory with permissions per endpoint reviewed
 - [ ] Non-functional targets agreed
@@ -10,15 +10,14 @@
 Suggested review order: overview, ADRs 003/004/005/007 (the ones with the most consequences), data model, RLS
 policies, state machines, endpoint inventory, targets, threat model.
 
-## Decisions that need the founder
+## Founder decisions (Akhil Kawle, 2026-12-05)
 
-1. **Session cookie trade-off (ADR 007).** Supabase Realtime needs the access token in browser JavaScript, so the
-   access-token cookie cannot be HttpOnly as Sprint 1 states. Proposed: accept it with 15-minute tokens, strict CSP and
-   refresh rotation. Alternative: SSE through the API, at higher function cost.
-2. **RFQ "open" vs "sent" (state-machines.md).** Proposed meaning: open = submitted, waiting for first-RFQ review;
-   sent = distributed. Confirm or adjust in the Phase 0 state-machine work.
-3. **Show suppliers how many others were invited?** Proposed default: no.
-4. **Retention periods** marked "confirm" in data-model.md go to the lawyer and CA in Phase 5.
+1. **Session cookie trade-off (ADR 007): accepted.** The access-token cookie is readable by browser JavaScript so
+   Supabase Realtime works, with 15-minute tokens, strict CSP and refresh rotation as mitigations.
+2. **RFQ "open" vs "sent": confirmed.** Open = submitted, waiting for first-RFQ review; sent = distributed.
+3. **Competition counts: show them.** Recipient suppliers see how many suppliers received the RFQ and how many have
+   quoted, to increase competition. Counts only, never names or prices (state-machines.md).
+4. **Retention periods** marked "confirm" in data-model.md still go to the lawyer and CA in Phase 5.
 
 ## Plan document updates suggested
 

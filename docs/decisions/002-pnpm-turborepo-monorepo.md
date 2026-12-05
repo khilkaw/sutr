@@ -1,6 +1,6 @@
 # ADR 002: pnpm workspaces + Turborepo monorepo
 
-- Status: Proposed
+- Status: Accepted (founder, 2026-12-05, PR 1)
 - Date: 2026-12-05
 - Deciders: Akhil Kawle (founder), engineering lead (to be named)
 - Plan reference: delivery plan 2.1; business plan 7.4
