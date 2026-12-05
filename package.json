@@ -49,7 +49,11 @@
       "esbuild",
       "@sentry/cli",
       "sharp",
-      "@nestjs/core"
-    ]
+      "@nestjs/core",
+      "@swc/core"
+    ],
+    "overrides": {
+      "effect": "^3.22.6"
+    }
   }
 }
