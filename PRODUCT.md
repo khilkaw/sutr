@@ -57,7 +57,7 @@ verification levels, and ranking by relevance and trust rather than subscription
   recommendations, live inventory sync.
 - Category taxonomy and paid plans are still undecided.
 - Later phase, not MVP: bidding on RFQs and small-scale accounting for suppliers, both from the original pitch
-  (proposed 2026-12-06, awaiting Akhil's confirmation).
+  (Akhil, 2026-12-06).
 
 ## Brand Commitments
 
