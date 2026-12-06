@@ -41,6 +41,9 @@ verification levels, and ranking by relevance and trust rather than subscription
 - Four surfaces on one design system: public marketplace, buyer workspace, supplier workspace, admin console.
 - Web-first and mobile-responsive. Search and RFQ creation must work well on a phone; uploads must work in mobile
   browsers. No native apps in the MVP.
+- Every screen is designed for four device classes: phone, tablet (portrait and landscape), foldable (cover screen and
+  unfolded, with two panes split at the hinge) and desktop web (Akhil, 2026-12-06).
+- Light and dark themes for every screen (Akhil, 2026-12-06).
 - Sign-in by phone or email OTP. Users act on behalf of an organisation, with roles.
 - English only for the MVP (Akhil, 2026-12-05). Marathi or Hindi may come later.
 
@@ -53,6 +56,8 @@ verification levels, and ranking by relevance and trust rather than subscription
 - Out of MVP scope: native apps, auctions or complex bidding, escrow or wallets, credit, ERP integrations, AI
   recommendations, live inventory sync.
 - Category taxonomy and paid plans are still undecided.
+- Later phase, not MVP: bidding on RFQs and small-scale accounting for suppliers, both from the original pitch
+  (proposed 2026-12-06, awaiting Akhil's confirmation).
 
 ## Brand Commitments
 
