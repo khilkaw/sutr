@@ -13,23 +13,23 @@
     "e2e": "playwright test"
   },
   "dependencies": {
-    "@sentry/nextjs": "^11.23.0",
+    "@sentry/nextjs": "^11.28.0",
     "@supabase/ssr": "^0.12.7",
-    "@supabase/supabase-js": "^2.120.0",
+    "@supabase/supabase-js": "^2.120.1",
     "@sutr/contracts": "workspace:*",
     "@sutr/permissions": "workspace:*",
     "@sutr/ui": "workspace:*",
     "@sutr/utils": "workspace:*",
-    "next": "^16.5.0",
+    "next": "^16.5.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@playwright/test": "^1.65.2",
+    "@playwright/test": "^1.66.1",
     "@sutr/config": "workspace:*",
     "@tailwindcss/postcss": "^4.3.5",
-    "@types/react": "^19.2.0",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "tailwindcss": "^4.3.5",
     "vitest": "^5.1.2"
